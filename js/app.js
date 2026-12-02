@@ -445,7 +445,7 @@ function renderOps(id) {
     }
     if (folded.has(m)) continue;
     visible.push(e.id);
-    const meta = [dayMonth(e.date), catLabel(e.cat), e.mode].filter(Boolean).map(esc).join(' · ');
+    const meta = [dayMonth(e.date), catLabel(e.cat), modeLabel(e)].filter(Boolean).map(esc).join(' · ');
     const main = `<span class="op-title">${esc(e.title || '(sans libellé)')}</span>
         <span class="op-meta">${e.date > today ? '<span class="tag">À venir</span> · ' : ''}${meta}</span>`;
     const amt = `<span class="op-amt"><span class="amt ${e.amt > 0 ? 'pos' : ''}">${signed(e.amt)}</span><span class="sub">${money(running.get(e.id))}</span></span>`;
@@ -790,6 +790,22 @@ function titleCat(t, type) {
   return c && store.idx.cat.get(c)?.type !== type ? twinCat(c) : c;
 }
 
+// Chèques : le numéro est rangé dans « ref », comme dans MaxiComptes. Seul le mode « Chèque » en a un
+// (pas « Chèque de banque »).
+const isCheque = mode => mode === 'Chèque';
+const modeLabel = e => (isCheque(e.mode) && e.ref ? `Chèque n° ${/^\d+$/.test(e.ref) ? Number(e.ref) : e.ref}` : e.mode);
+
+// Numéro du prochain chèque d'un compte : le plus grand déjà saisi + 1, avec autant de chiffres (« 0000271 »).
+function nextCheque(acc) {
+  // Number of the most recent cheque + 1 (chequebooks do not follow each other).
+  let last = null;
+  for (const e of store.idx.entry.values()) {
+    if (e.acc !== acc || !isCheque(e.mode) || !/^\d+$/.test(e.ref ?? '')) continue;
+    if (!last || e.date > last.date || (e.date === last.date && Number(e.ref) > Number(last.ref))) last = e;
+  }
+  return last ? String(Number(last.ref) + 1).padStart(last.ref.length, '0') : '';
+}
+
 function suggest(text) {
   const q = norm(text.trim());
   if (q.length < 2) return [];
@@ -1078,6 +1094,8 @@ function viewEntryForm(id, accId) {
         <label class="field"><span>Date</span><input type="date" name="date" required value="${e?.date ?? store.todayStr()}"></label>
         <label class="field"><span>Mode</span><select name="mode">${modeOptions(e ? e.mode : defaultMode)}</select></label>
       </div>
+      <label class="field" id="cheque-field" hidden><span>N° de chèque</span>
+        <input name="ref" inputmode="numeric" maxlength="20" value="${isCheque(e?.mode) ? esc(e.ref) : ''}"></label>
       ${catField(catOptions(type, e?.cat, true))}
       <label class="field"><span>Compte</span><select name="acc">${accOptions(acc)}</select></label>
       <label class="field"><span>Virement avec le compte <em>(facultatif : crée l'opération inverse sur ce compte)</em></span>
@@ -1274,6 +1292,22 @@ function viewEntryForm(id, accId) {
       : fromLast ? "Rempli d'après la phrase, avec le montant de la dernière fois : vérifiez, puis Enregistrer."
         : "Rempli d'après la phrase : vérifiez, puis Enregistrer.";
   }
+  // N° de chèque : visible en mode « Chèque ». Une nouvelle opération reçoit le numéro suivant du compte,
+  // remplacé si le compte change tant qu'il n'a pas été retouché ; une opération existante le garde, le suivant en indication.
+  const chequeField = $('#cheque-field');
+  let autoNum = '';
+  function syncCheque() {
+    chequeField.hidden = !isCheque(F.mode.value);
+    if (chequeField.hidden) return;
+    const next = nextCheque(F.acc.value);
+    if (!e && (!F.ref.value || F.ref.value === autoNum)) F.ref.value = autoNum = next;
+    F.ref.placeholder = next ? `suivant : ${next}` : '';
+  }
+  F.mode.addEventListener('change', syncCheque);
+  F.acc.addEventListener('change', syncCheque);
+  new MutationObserver(syncCheque).observe(F.mode, { childList: true }); // mode rempli par une suggestion, une phrase, une photo…
+  syncCheque();
+
   if (pendingDraft && !e) { // « Modifier » sur une fiche de l'assistant : le formulaire reprend l'opération préparée
     const d = pendingDraft;
     pendingDraft = null;
@@ -1310,10 +1344,12 @@ function viewEntryForm(id, accId) {
     rec.date = F.date.value;
     rec.amt = (currentType() === 'R' ? 1 : -1) * cents;
     rec.title = title;
-    for (const k of ['mode', 'cat']) { // la référence (champ retiré) d'une ancienne opération est gardée telle quelle
+    for (const k of ['mode', 'cat']) {
       const v = F[k].value.trim();
       if (v) rec[k] = v; else delete rec[k];
     }
+    // Le numéro n'est saisi que pour un chèque ; la référence d'une autre opération (prélèvement…) est gardée telle quelle.
+    if (isCheque(rec.mode)) { const n = F.ref.value.trim(); if (n) rec.ref = n; else delete rec.ref; }
     if (F.chk.checked) rec.chk = true; else delete rec.chk;
 
     // Nouvelle opération : alerte si elle semble déjà saisie (ou déjà créée par une récurrente), sur ce compte
