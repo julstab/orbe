@@ -14,6 +14,7 @@ const THINKING = { thinkingConfig: { thinkingLevel: 'medium' } };
 let h = null; // fonctions de l'appli : catLabel, accKind, monthEnd, prepareDraft
 export const init = helpers => { h = helpers; };
 let drafts = []; // opérations préparées pendant la question en cours, affichées en fiches à confirmer
+let shown = { ops: [], accs: [] }; // opérations et comptes affichés en liens sous la réponse
 
 const norm = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const eur = c => Math.round(c) / 100; // centimes → euros
@@ -30,7 +31,7 @@ function pickAccounts(name) {
 }
 
 const opOut = e => ({
-  date: e.date, compte: store.idx.acc.get(e.acc)?.name, libelle: e.title || '(sans libellé)',
+  id: e.id, date: e.date, compte: store.idx.acc.get(e.acc)?.name, libelle: e.title || '(sans libellé)',
   categorie: h.catLabel(e.cat) || undefined, mode: e.mode || undefined, montant: eur(e.amt), pointee: !!e.chk,
 });
 
@@ -239,7 +240,42 @@ const TOOLS = {
       };
     },
   },
+
+  montrer: {
+    description: "Affiche sous ta réponse des liens vers les opérations (identifiants donnés par chercher_operations) et les comptes dont tu parles. À appeler dès que ta réponse cite des opérations précises ou des comptes.",
+    parameters: {
+      type: 'object',
+      properties: {
+        operations: { type: 'array', items: { type: 'string' }, description: "Identifiants des opérations, dans l'ordre de ta réponse (10 au plus)." },
+        comptes: { type: 'array', items: { type: 'string' }, description: 'Noms des comptes.' },
+      },
+    },
+    run(a) {
+      for (const id of a.operations ?? []) if (store.idx.entry.has(id) && !shown.ops.includes(id)) shown.ops.push(id);
+      for (const name of a.comptes ?? []) for (const acc of pickAccounts(name)) if (!shown.accs.includes(acc.id)) shown.accs.push(acc.id);
+      shown.ops = shown.ops.slice(0, 10);
+      if (!shown.ops.length && !shown.accs.length) throw new Error('Aucune opération reconnue : recopie les identifiants donnés par chercher_operations.');
+      return { affiches: shown.ops.length + shown.accs.length };
+    },
+  },
 };
+
+// Gemini n'appelle pas toujours montrer : il recopie un identifiant, ou nomme un compte sans lien.
+// Sans aucun lien préparé, l'appli montre elle-même les opérations citées par leur identifiant (retiré du texte)
+// et les comptes nommés en toutes lettres. Renvoie le texte nettoyé.
+function showCited(text) {
+  for (const id of text.match(/\b[0-9a-z]{10,16}\b/g) ?? []) if (store.idx.entry.has(id) && !shown.ops.includes(id)) shown.ops.push(id);
+  shown.ops = shown.ops.slice(0, 10);
+  // Noms les plus longs d'abord, retirés une fois trouvés : « Livret A Julien » ne fait pas aussi trouver « Livret A ».
+  let rest = norm(text);
+  for (const acc of [...store.idx.acc.values()].sort((x, y) => y.name.length - x.name.length)) {
+    const name = norm(acc.name).trim();
+    if (!name) continue;
+    const re = new RegExp(`(^|[^a-z0-9])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z0-9])`);
+    if (re.test(rest)) { shown.accs.push(acc.id); rest = rest.replace(re, '$1'); }
+  }
+  return shown.ops.reduce((t, id) => t.replace(new RegExp(`\\s*\\(?\\s*(?:id\\s*:?\\s*)?\`?${id}\`?\\s*\\)?`, 'g'), ''), text);
+}
 
 const DECLARATIONS = Object.entries(TOOLS).map(([name, t]) => ({ name, description: t.description, parameters: t.parameters }));
 
@@ -247,7 +283,7 @@ const DECLARATIONS = Object.entries(TOOLS).map(([name, t]) => ({ name, descripti
 const STEPS = {
   lister_comptes: 'Je regarde vos comptes…', chercher_operations: 'Je cherche les opérations…', totaux: 'Je calcule les totaux…',
   solde_a_date: 'Je calcule le solde…', lister_recurrentes: 'Je regarde les opérations récurrentes…', lister_categories: 'Je regarde les catégories…',
-  preparer_operation: "Je prépare l'opération…",
+  preparer_operation: "Je prépare l'opération…", montrer: 'Je prépare les liens…',
 };
 
 function instructions() {
@@ -260,15 +296,18 @@ function instructions() {
 - Les catégories ont la forme « Catégorie › Sous-catégorie » : en cas de doute sur un nom, appelle lister_categories. Les totaux par catégorie sont nets (remboursements déduits, virements entre comptes annulés).
 - Si la question est ambiguë (période, compte), prends l'hypothèse la plus naturelle, dis-la en une phrase et réponds.
 - Pour ajouter une opération, appelle preparer_operation (une fois par opération) : l'appli affiche une fiche que l'utilisateur confirme lui-même avec « Enregistrer ». Ne dis jamais qu'une opération est enregistrée : dis qu'elle est prête, à vérifier puis enregistrer. Si la fonction renvoie une erreur (compte ambigu…), pose la question à l'utilisateur.
+- Quand ta réponse cite des opérations précises ou des comptes, appelle montrer avec leurs identifiants (opérations) et leurs noms (comptes) : l'appli affiche les liens sous ta réponse. N'écris jamais d'identifiant dans ta réponse.
 - Tu ne peux ni modifier ni supprimer : dis que cela se fait dans l'appli, sur la page du compte.`;
 }
 
 // Pose une question. history : la conversation au format de Gemini (complétée ici, remise en l'état en cas d'erreur).
 // onStep(texte) : étape en cours (« Je cherche les opérations… »).
-// Renvoie { text : la réponse de Gemini (Markdown), drafts : les opérations préparées, à faire confirmer }.
+// Renvoie { text : la réponse de Gemini (Markdown), drafts : les opérations préparées, à faire confirmer,
+// shown : { ops, accs }, identifiants des opérations et des comptes à afficher en liens }.
 export async function ask(history, question, onStep) {
   const start = history.length;
   drafts = [];
+  shown = { ops: [], accs: [] };
   history.push({ role: 'user', parts: [{ text: question }] });
   try {
     for (let round = 0; round < 8; round++) {
@@ -292,8 +331,9 @@ export async function ask(history, question, onStep) {
       history.push({ role: 'model', ...content });
       const calls = content.parts.filter(p => p.functionCall);
       if (!calls.length) {
-        const text = content.parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
-        return { text: text || (drafts.length ? 'Voici ce que je propose d\'ajouter :' : "Je n'ai pas trouvé de réponse : reformulez la question."), drafts };
+        let text = content.parts.filter(p => typeof p.text === 'string' && !p.thought).map(p => p.text).join('').trim();
+        if (!shown.ops.length && !shown.accs.length && !drafts.length) text = showCited(text);
+        return { text: text || (drafts.length ? 'Voici ce que je propose d\'ajouter :' : "Je n'ai pas trouvé de réponse : reformulez la question."), drafts, shown };
       }
       const parts = calls.map(({ functionCall: fc }) => {
         onStep?.(STEPS[fc.name] ?? 'Je consulte vos comptes…');

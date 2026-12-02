@@ -507,6 +507,17 @@ function viewSearch() {
   });
 }
 
+// Une opération trouvée (recherche, liens de l'assistant) : lien vers sa fiche, avec son compte et sa date.
+function foundRow(e) {
+  const a = store.idx.acc.get(e.acc);
+  const meta = [dayMonth(e.date), a.name, catLabel(e.cat)].filter(Boolean).map(esc).join(' · ');
+  return `<a class="op found" href="#/operation/${e.id}">
+      ${bankLogo(a, 32)}
+      <span class="op-main"><span class="op-title">${esc(e.title || '(sans libellé)')}</span><span class="op-meta">${meta}</span></span>
+      <span class="op-amt"><span class="amt ${e.amt > 0 ? 'pos' : ''}">${signed(e.amt)}</span>${e.chk ? '' : '<span class="sub">non pointée</span>'}</span>
+    </a>`;
+}
+
 function renderSearch() {
   const q = norm(searchUi.q.trim());
   const out = $('#results');
@@ -523,13 +534,7 @@ function renderSearch() {
   let html = '', month = '';
   for (const e of shown) {
     if (e.date.slice(0, 7) !== month) { month = e.date.slice(0, 7); html += `<h3 class="month">${monthLabel(e.date)}</h3>`; }
-    const a = store.idx.acc.get(e.acc);
-    const meta = [dayMonth(e.date), a.name, catLabel(e.cat)].filter(Boolean).map(esc).join(' · ');
-    html += `<a class="op found" href="#/operation/${e.id}">
-      ${bankLogo(a, 32)}
-      <span class="op-main"><span class="op-title">${esc(e.title || '(sans libellé)')}</span><span class="op-meta">${meta}</span></span>
-      <span class="op-amt"><span class="amt ${e.amt > 0 ? 'pos' : ''}">${signed(e.amt)}</span>${e.chk ? '' : '<span class="sub">non pointée</span>'}</span>
-    </a>`;
+    html += foundRow(e);
   }
   out.innerHTML = `<p class="hint found-sum">${plural(rows.length, 'opération', 'opérations')} · total <span class="amt">${signed(total)}</span></p>
     <div class="list">${html}</div>
@@ -704,10 +709,27 @@ function renderChat() {
       </div>`
     : chat.msgs.map(m => (m.role === 'user' ? `<div class="msg me">${esc(m.text)}</div>`
       : m.role === 'error' ? `<div class="msg err">${esc(m.text)}</div>`
-        : `<div class="msg ai">${md(m.text)}</div>${(m.drafts ?? []).map((d, di) => draftCard(d, chat.msgs.indexOf(m), di)).join('')}`)).join('')
+        : `<div class="msg ai">${md(m.text)}</div>${chatLinks(m.shown)}${(m.drafts ?? []).map((d, di) => draftCard(d, chat.msgs.indexOf(m), di)).join('')}`)).join('')
       + (chat.busy ? `<div class="msg ai typing"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="chat-step">${esc(chat.step || 'Gemini réfléchit…')}</span></div>`
         : `<button type="button" class="chip new-chat" data-action="chat-reset">${ICONS.repeat}Nouvelle conversation</button>`);
   requestAnimationFrame(() => scrollTo(0, document.documentElement.scrollHeight));
+}
+
+// Liens sous une réponse : les comptes (solde pointé) puis les opérations dont parle Gemini.
+// Relus à l'affichage : un compte ou une opération supprimés depuis disparaissent.
+function chatLinks(shown) {
+  const today = store.todayStr();
+  const accs = (shown?.accs ?? []).map(id => store.idx.acc.get(id)).filter(Boolean);
+  const ops = (shown?.ops ?? []).map(id => store.idx.entry.get(id)).filter(e => e && store.idx.acc.has(e.acc));
+  if (!accs.length && !ops.length) return '';
+  return `<div class="list chat-links">${accs.map(a => {
+    const c = store.balances(a.id, today).chk;
+    return `<a class="acc" href="#/compte/${a.id}">
+      ${bankLogo(a, 34)}
+      <span class="acc-main"><span class="acc-name">${esc(a.name)}</span><span class="acc-bank">${esc(a.bank)}</span></span>
+      <span class="acc-bal"><span class="amt ${c > 0 ? 'pos' : negClass(c)}">${money(c)}</span></span>
+    </a>`;
+  }).join('')}${ops.map(foundRow).join('')}</div>`;
 }
 
 async function askAssistant(q) {
@@ -719,12 +741,12 @@ async function askAssistant(q) {
   try {
     // Ce qui s'est passé depuis la dernière réponse (fiche enregistrée) précède la question, pour que Gemini le sache.
     const notes = chat.notes.splice(0);
-    const { text, drafts } = await assistant.ask(chat.history, notes.length ? `${notes.join('\n')}\n\n${q}` : q, step => {
+    const { text, drafts, shown } = await assistant.ask(chat.history, notes.length ? `${notes.join('\n')}\n\n${q}` : q, step => {
       chat.step = step;
       const el = $('#chat-step');
       if (el) el.textContent = step;
     });
-    chat.msgs.push({ role: 'ai', text, drafts });
+    chat.msgs.push({ role: 'ai', text, drafts, shown });
   } catch (err) {
     chat.msgs.push({ role: 'error', text: err.message });
   }

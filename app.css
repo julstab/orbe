@@ -188,6 +188,8 @@ main.chat-page { display: flex; flex-direction: column; min-height: calc(100dvh 
 .draft-actions .btn { flex: 1; min-height: 42px; }
 .draft-done { font-size: 14px; font-weight: 500; color: var(--pos); }
 .draft.saved { border-color: var(--border); }
+/* Liens sous une réponse de l'assistant : comptes et opérations dont il parle. */
+.list.chat-links { align-self: flex-start; width: 100%; max-width: 92%; margin-bottom: 0; }
 .chat-hello { margin: auto 0; display: grid; justify-items: center; gap: 8px; padding: 24px 4px; text-align: center; }
 .chat-hello h2 { margin: 6px 0 0; }
 .gem-badge { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 20px; background: var(--gem); color: #fff; }
