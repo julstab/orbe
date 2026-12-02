@@ -676,13 +676,17 @@ function viewAssistant() {
   view.innerHTML = `
     <div class="chat" id="chat" aria-live="polite"></div>
     <form class="composer" id="composer" autocomplete="off">
-      <textarea id="ask" rows="1" placeholder="Une question sur vos comptes…" enterkeyhint="send" aria-label="Question pour l'assistant"></textarea>
+      <textarea id="ask" rows="1" placeholder="Posez votre question…" enterkeyhint="send" aria-label="Question pour l'assistant"></textarea>
       ${Speech ? `<button type="button" class="ai-btn ai-mic" id="ask-mic" aria-label="Dicter la question" aria-pressed="false">${ICONS.mic}</button>` : ''}
       <button type="submit" class="ai-btn ask-go" aria-label="Envoyer">${ICONS.send}</button>
     </form>`;
   renderChat();
   const form = $('#composer'), ta = $('#ask');
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; };
+  const grow = () => {
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`;
+    ta.style.overflowY = ta.scrollHeight > 140 ? 'auto' : 'hidden';
+  };
   const send = q => { ta.value = ''; grow(); askAssistant(q); };
   ta.addEventListener('input', grow);
   ta.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); form.requestSubmit(); } });

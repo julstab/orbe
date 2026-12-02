@@ -201,7 +201,8 @@ main.chat-page { display: flex; flex-direction: column; min-height: calc(100dvh 
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
   background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
 }
-.composer textarea { flex: 1; min-height: 44px; max-height: 140px; resize: none; border-radius: 22px; padding: 11px 16px; line-height: 1.35; }
+.composer textarea { flex: 1; min-height: 44px; max-height: 140px; resize: none; border-radius: 22px; padding: 11px 16px; line-height: 1.35; overflow-y: hidden; }
+.composer textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .composer .ai-btn { width: 44px; height: 44px; border-radius: 50%; }
 .composer .ask-go { background: var(--gem); color: #fff; }
 
