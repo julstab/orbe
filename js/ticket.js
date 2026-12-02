@@ -67,9 +67,9 @@ const toBase64 = blob => new Promise((resolve, reject) => {
   r.readAsDataURL(blob);
 });
 
-async function call(body, key) {
+async function call(body, key, tries = TRIES) {
   let last;
-  for (const [model, wait] of TRIES) {
+  for (const [model, wait] of tries) {
     if (wait) await new Promise(resolve => setTimeout(resolve, wait + Math.random() * 500));
     try {
       return await callModel(model, body, key);
@@ -142,10 +142,11 @@ async function ask(file, text, schema, maxSide) {
 }
 
 // Requête libre (assistant) : renvoie la réponse brute de Gemini, avec les mêmes relances que la lecture des tickets.
-export async function generate(body) {
+// fallback : passer directement à l'autre modèle gratuit.
+export async function generate(body, { fallback = false } = {}) {
   const key = getKey();
   if (!key) throw new Error('Ajoutez votre clé Gemini dans les Réglages.');
-  return call(body, key);
+  return call(body, key, fallback ? TRIES.filter(([m]) => m === FALLBACK) : TRIES);
 }
 
 // Lit un ticket et renvoie les champs du schéma. context : { today, titles, categories, modes } (listes de textes).
