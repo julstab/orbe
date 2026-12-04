@@ -320,8 +320,8 @@ button.month[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .op-main.with-ico { display: flex; align-items: center; gap: 10px; }
 .op-txt { flex: 1; min-width: 0; }
 .op-ico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 17px; line-height: 1; }
-.op-ico svg { width: 1.15em; height: 1.15em; }
-.op-ico.pp { background: #fff; }
+.op-ico img { width: 1.15em; height: 1.15em; }
+.op-ico.pp { background: #000; }
 .op-amt { text-align: right; }
 .op.future .op-title, .op.future .op-amt .amt { color: var(--muted); }
 /* Recherche dans tous les comptes : logo du compte à gauche, ligne entière cliquable. */

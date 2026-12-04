@@ -801,8 +801,7 @@ function titleCat(t, type) {
 const RETIRED_MODES = ['Carte CORA', 'Carte SWILE', 'Google Pay', 'TIP'];
 const liveModes = () => (store.data?.modes ?? store.DEFAULT_MODES).filter(m => !RETIRED_MODES.includes(m));
 const liveMode = m => (m && !RETIRED_MODES.includes(m) ? m : '');
-// Emoji de chaque mode, dans une pastille à gauche des opérations ; PayPal a un petit logo dessiné (deux P inclinés).
-const PAYPAL_P = 'M6 21V3h7a5 5 0 0 1 0 10h-3v8zm4-14.5v3.5h2.8a1.75 1.75 0 0 0 0-3.5z';
+// Emoji de chaque mode, dans une pastille à gauche des opérations ; PayPal a son logo détouré (icons/paypal.png), sur fond noir.
 const MODE_ICONS = {
   'Carte': '💳',
   'Carte SWILE': '🍽️',
@@ -813,8 +812,7 @@ const MODE_ICONS = {
   'Garmin Pay': '⌚',
   'Google Pay': '💳',
   'Mobile': '📱',
-  'Paypal': `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="skewX(-12) translate(4 0)" fill-rule="evenodd">
-    <path fill="#009cde" d="${PAYPAL_P}" transform="translate(1.8 1.6)"/><path fill="#003087" d="${PAYPAL_P}"/></g></svg>`,
+  'Paypal': '<img src="icons/paypal.png" alt="">',
   'Prélèvement': '🔁',
   'TIP': '📄',
   'Virement': '↔️',
