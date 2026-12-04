@@ -450,7 +450,8 @@ function renderOps(id) {
     if (folded.has(m)) continue;
     visible.push(e.id);
     const meta = [dayMonth(e.date), catLabel(e.cat), modeLabel(e)].filter(Boolean).map(esc).join(' · ');
-    const main = `${modeIcon(e.mode)}<span class="op-txt"><span class="op-title">${esc(e.title || '(sans libellé)')}</span>
+    // Sans mode, la référence en tient lieu : les échéances importées de MaxiComptes ont « Virement » en référence, pas en mode.
+    const main = `${modeIcon(e.init ? 'SOLDE INITIAL' : e.mode || e.ref)}<span class="op-txt"><span class="op-title">${esc(e.title || '(sans libellé)')}</span>
         <span class="op-meta">${e.date > today ? '<span class="tag">À venir</span> · ' : ''}${meta}</span></span>`;
     const amt = `<span class="op-amt"><span class="amt ${e.amt > 0 ? 'pos' : ''}">${signed(e.amt)}</span><span class="sub">${money(running.get(e.id))}</span></span>`;
     html += sel
@@ -816,6 +817,7 @@ const MODE_ICONS = {
   'Prélèvement': '🔁',
   'TIP': '📄',
   'Virement': '↔️',
+  'SOLDE INITIAL': '🏁', // pas un mode : l'opération d'ouverture du compte (init)
 };
 const modeIcon = mode => `<span class="op-ico${mode === 'Paypal' ? ' pp' : ''}" aria-hidden="true">${MODE_ICONS[mode] ?? ''}</span>`;
 const isCheque = mode => mode === 'Chèque';
