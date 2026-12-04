@@ -252,6 +252,10 @@ function renderSide() {
 const HOME_TAB = 'comptes.homeTab';
 let homeTab = (() => { try { return localStorage.getItem(HOME_TAB) || 'courant'; } catch { return 'courant'; } })();
 
+// Densité des listes d'opérations (confort, normal, compact), retenue sur cet appareil ; voir app.css.
+const DENSITY = 'comptes.density';
+document.documentElement.dataset.density = (() => { try { return localStorage.getItem(DENSITY) || 'normal'; } catch { return 'normal'; } })();
+
 function viewAccounts() {
   setHeader('Orbe', false);
   if (!store.idx.acc.size) {
@@ -2250,7 +2254,21 @@ function viewSettings() {
       <input type="file" id="imp" accept=".json,application/json" aria-label="Fichier de sauvegarde">
       <div id="imp-report"></div>
     </section>
+    <section class="card">
+      <h2>📏 Densité des listes d'opérations</h2>
+      <p class="muted">Sur cet appareil. « Normale » resserre les lignes sur téléphone ; « Compacte » montre le plus d'opérations possible.</p>
+      <div class="seg-tabs" role="group" aria-label="Densité">${[['confort', 'Confortable'], ['normal', 'Normale'], ['compact', 'Compacte']]
+        .map(([k, l]) => `<button type="button" data-density="${k}" class="${document.documentElement.dataset.density === k ? 'on' : ''}" aria-pressed="${document.documentElement.dataset.density === k}">${l}</button>`).join('')}</div>
+    </section>
     <section class="card" id="data-card"></section>`;
+  view.querySelectorAll('button[data-density]').forEach(b => b.addEventListener('click', () => {
+    document.documentElement.dataset.density = b.dataset.density;
+    try { localStorage.setItem(DENSITY, b.dataset.density); } catch { /* stockage indisponible : le choix ne sera pas retenu */ }
+    view.querySelectorAll('button[data-density]').forEach(x => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+  }));
   renderSyncCard();
   renderTicketCard();
   renderDataCard();

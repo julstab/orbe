@@ -343,6 +343,30 @@ button.month[aria-expanded="false"] svg { transform: rotate(-90deg); }
 }
 .chk:focus-visible { outline: 2px solid var(--accent); border-radius: 50%; }
 
+/* Densité des listes d'opérations (Réglages) : « Normale » resserre sur téléphone, « Compacte » partout, « Confortable » ne change rien. */
+@media (max-width: 999px) {
+  :root[data-density="normal"] .op { padding-block: 3px; gap: 4px; }
+  :root[data-density="normal"] .op-main { padding: 2px 0; }
+  :root[data-density="normal"] .op-main.with-ico { gap: 9px; }
+  :root[data-density="normal"] .op-title, :root[data-density="normal"] .op-amt .amt { font-size: 15px; }
+  :root[data-density="normal"] .op-meta, :root[data-density="normal"] .op-amt .sub { font-size: 12px; }
+  :root[data-density="normal"] .op-ico { width: 28px; height: 28px; }
+  :root[data-density="normal"] .op-ico svg { width: 15px; height: 15px; }
+  :root[data-density="normal"] .chk { height: 38px; }
+  :root[data-density="normal"] .chk::before { inset: 7px 10px; }
+  :root[data-density="normal"] .chk.on::after { top: 15px; }
+}
+:root[data-density="compact"] .op { padding: 1px 10px 1px 2px; gap: 2px; }
+:root[data-density="compact"] .op-main { padding: 1px 0; }
+:root[data-density="compact"] .op-main.with-ico { gap: 8px; }
+:root[data-density="compact"] .op-title, :root[data-density="compact"] .op-amt .amt { font-size: 14px; }
+:root[data-density="compact"] .op-meta, :root[data-density="compact"] .op-amt .sub { font-size: 11.5px; }
+:root[data-density="compact"] .op-ico { width: 24px; height: 24px; }
+:root[data-density="compact"] .op-ico svg { width: 13px; height: 13px; }
+:root[data-density="compact"] .chk { width: 40px; height: 32px; }
+:root[data-density="compact"] .chk::before { inset: 6px 10px; }
+:root[data-density="compact"] .chk.on::after { left: 15px; top: 12px; }
+
 /* Sélection de plusieurs opérations : case carrée à la place du pointage, barre d'actions collée en bas. */
 .op.selectable { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 .op.selectable:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
