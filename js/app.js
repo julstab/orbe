@@ -801,27 +801,29 @@ function titleCat(t, type) {
 const RETIRED_MODES = ['Carte CORA', 'Carte SWILE', 'Google Pay', 'TIP'];
 const liveModes = () => (store.data?.modes ?? store.DEFAULT_MODES).filter(m => !RETIRED_MODES.includes(m));
 const liveMode = m => (m && !RETIRED_MODES.includes(m) ? m : '');
-// Picto au trait de chaque mode, dans une pastille à gauche des opérations.
+// Emoji de chaque mode, dans une pastille à gauche des opérations ; PayPal a un petit logo dessiné (deux P inclinés).
+const PAYPAL_P = 'M6 21V3h7a5 5 0 0 1 0 10h-3v8zm4-14.5v3.5h2.8a1.75 1.75 0 0 0 0-3.5z';
 const MODE_ICONS = {
-  'Carte': icon('<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/>'),
-  'Carte SWILE': icon('<path d="M4 3v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2V3M7 3v18"/><path d="M20 15V3a5 5 0 0 0-5 5v5a2 2 0 0 0 2 2h3zm0 0v6"/>'),
-  'Carte CORA': icon('<circle cx="8" cy="20.5" r="1"/><circle cx="18" cy="20.5" r="1"/><path d="M2.5 3h2l2.5 12h11.5l2-8H5.5"/>'),
-  'Chèque': icon('<path d="M12 20h8.5"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
-  'Chèque de banque': icon('<path d="M3 21h18M6 17.5v-7M10 17.5v-7M14 17.5v-7M18 17.5v-7"/><path d="M12 3l8 4.5H4z"/>'),
-  'Espèces': icon('<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.2"/><path d="M6 12h.01M18 12h.01"/>'),
-  'Garmin Pay': icon('<circle cx="12" cy="12" r="6"/><path d="M12 10v2l1 1"/><path d="M16 7.5l-.8-3.9a2 2 0 0 0-2-1.6h-2.4a2 2 0 0 0-2 1.6L8 7.5M8 16.5l.8 3.9a2 2 0 0 0 2 1.6h2.4a2 2 0 0 0 2-1.6l.8-3.9"/>'),
-  'Google Pay': icon('<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19"/>'),
-  'Mobile': icon('<rect x="6" y="2.5" width="12" height="19" rx="2"/><path d="M12 18h.01"/>'),
-  'Paypal': icon('<path d="M8 20.5V3.5h5.5a4.5 4.5 0 0 1 0 9H8"/>'),
-  'Prélèvement': icon('<path d="M17 3l3 3-3 3"/><path d="M4 12v-1a5 5 0 0 1 5-5h11"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v1a5 5 0 0 1-5 5H4"/>'),
-  'TIP': icon('<path d="M14.5 2.5H6.5a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7.5z"/><path d="M14 2.5v5h5.5M15.5 13h-7M15.5 17h-7M10.5 9h-2"/>'),
-  'Virement': icon('<path d="M8 3L4 7l4 4"/><path d="M4 7h16"/><path d="M16 21l4-4-4-4"/><path d="M20 17H4"/>'),
+  'Carte': '💳',
+  'Carte SWILE': '🍽️',
+  'Carte CORA': '🛒',
+  'Chèque': '✍️',
+  'Chèque de banque': '🏦',
+  'Espèces': '💶',
+  'Garmin Pay': '⌚',
+  'Google Pay': '💳',
+  'Mobile': '📱',
+  'Paypal': `<svg viewBox="0 0 24 24" aria-hidden="true"><g transform="skewX(-12) translate(4 0)" fill-rule="evenodd">
+    <path fill="#009cde" d="${PAYPAL_P}" transform="translate(1.8 1.6)"/><path fill="#003087" d="${PAYPAL_P}"/></g></svg>`,
+  'Prélèvement': '🔁',
+  'TIP': '📄',
+  'Virement': '↔️',
 };
-const modeIcon = mode => `<span class="op-ico" aria-hidden="true">${MODE_ICONS[mode] ?? ''}</span>`;
+const modeIcon = mode => `<span class="op-ico${mode === 'Paypal' ? ' pp' : ''}" aria-hidden="true">${MODE_ICONS[mode] ?? ''}</span>`;
 const isCheque = mode => mode === 'Chèque';
 const modeLabel = e => (isCheque(e.mode) && e.ref ? `Chèque n° ${/^\d+$/.test(e.ref) ? Number(e.ref) : e.ref}` : e.mode);
 
-// Numéro du prochain chèque d'un compte : le plus grand déjà saisi + 1, avec autant de chiffres (« 0000271 »).
+// Numéro du prochain chèque d'un compte : celui du chèque le plus récent + 1, avec autant de chiffres (« 0000271 »).
 function nextCheque(acc) {
   // Number of the most recent cheque + 1 (chequebooks do not follow each other).
   let last = null;

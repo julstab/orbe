@@ -316,12 +316,12 @@ button.month[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .op-main { min-width: 0; color: inherit; text-decoration: none; padding: 4px 0; }
 .op-title { display: block; font-weight: 450; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .op-meta { display: block; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Picto du mode de paiement, dans une pastille à gauche du libellé. */
+/* Emoji (ou logo) du mode de paiement, dans une pastille à gauche du libellé. */
 .op-main.with-ico { display: flex; align-items: center; gap: 10px; }
 .op-txt { flex: 1; min-width: 0; }
-.op-ico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
-.op-ico:empty { background: var(--surface-2); }
-.op-ico svg { width: 17px; height: 17px; stroke-width: 1.8; }
+.op-ico { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 17px; line-height: 1; }
+.op-ico svg { width: 1.15em; height: 1.15em; }
+.op-ico.pp { background: #fff; }
 .op-amt { text-align: right; }
 .op.future .op-title, .op.future .op-amt .amt { color: var(--muted); }
 /* Recherche dans tous les comptes : logo du compte à gauche, ligne entière cliquable. */
@@ -350,8 +350,7 @@ button.month[aria-expanded="false"] svg { transform: rotate(-90deg); }
   :root[data-density="normal"] .op-main.with-ico { gap: 9px; }
   :root[data-density="normal"] .op-title, :root[data-density="normal"] .op-amt .amt { font-size: 15px; }
   :root[data-density="normal"] .op-meta, :root[data-density="normal"] .op-amt .sub { font-size: 12px; }
-  :root[data-density="normal"] .op-ico { width: 28px; height: 28px; }
-  :root[data-density="normal"] .op-ico svg { width: 15px; height: 15px; }
+  :root[data-density="normal"] .op-ico { width: 28px; height: 28px; font-size: 15px; }
   :root[data-density="normal"] .chk { height: 38px; }
   :root[data-density="normal"] .chk::before { inset: 7px 10px; }
   :root[data-density="normal"] .chk.on::after { top: 15px; }
@@ -361,8 +360,7 @@ button.month[aria-expanded="false"] svg { transform: rotate(-90deg); }
 :root[data-density="compact"] .op-main.with-ico { gap: 8px; }
 :root[data-density="compact"] .op-title, :root[data-density="compact"] .op-amt .amt { font-size: 14px; }
 :root[data-density="compact"] .op-meta, :root[data-density="compact"] .op-amt .sub { font-size: 11.5px; }
-:root[data-density="compact"] .op-ico { width: 24px; height: 24px; }
-:root[data-density="compact"] .op-ico svg { width: 13px; height: 13px; }
+:root[data-density="compact"] .op-ico { width: 24px; height: 24px; font-size: 14px; }
 :root[data-density="compact"] .chk { width: 40px; height: 32px; }
 :root[data-density="compact"] .chk::before { inset: 6px 10px; }
 :root[data-density="compact"] .chk.on::after { left: 15px; top: 12px; }
