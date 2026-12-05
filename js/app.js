@@ -74,6 +74,7 @@ const ICONS = {
   trash: icon('<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
   chevron: icon('<path d="M6 9l6 6 6-6"/>'),
+  up: icon('<path d="M6 15l6-6 6 6"/>'),
   // Étoile à quatre branches, dans l'esprit de Gemini (pleine, pas au trait).
   gemini: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z"/></svg>',
   gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
@@ -177,18 +178,15 @@ function monthEnd(a, today = store.todayStr()) {
   return { total, items, warn: total < (a.alert ?? 0) };
 }
 
-// Comptes ouverts en deux groupes, avec leur solde pointé (chk). Les comptes marqués « toujours en haut » (top) d'abord ;
-// puis les courants dans l'ordre des comptes, l'épargne Banque Populaire d'abord, puis du plus gros solde pointé au plus petit.
+// Comptes ouverts en deux groupes, avec leur solde pointé (chk), dans l'ordre choisi dans les Réglages (pos).
 function accountGroups(today) {
   const accs = [...store.idx.acc.values()].sort((a, b) => a.pos - b.pos);
   const open = accs.filter(a => !a.closed);
   const chk = new Map(open.map(a => [a.id, store.balances(a.id, today).chk]));
-  const isBP = a => /banque populaire|\bbp\b/.test(norm(`${a.bank ?? ''} ${a.name}`));
-  const top = (x, y) => !!y.top - !!x.top;
   return {
     open, closed: accs.filter(a => a.closed), chk,
-    current: open.filter(a => accKind(a) === 'courant').sort(top),
-    savings: open.filter(a => accKind(a) === 'epargne').sort((x, y) => top(x, y) || (isBP(y) - isBP(x)) || (chk.get(y.id) - chk.get(x.id))),
+    current: open.filter(a => accKind(a) === 'courant'),
+    savings: open.filter(a => accKind(a) === 'epargne'),
   };
 }
 
@@ -2118,7 +2116,6 @@ function viewAccountForm(id) {
       <label class="field" id="alert-field" ${a && accKind(a) === 'epargne' ? 'hidden' : ''}>
         <span>Seuil d'alerte <em>(⚠️ si le solde prévu en fin de mois passe dessous ; 0 si vide, négatif si découvert)</em></span>
         <input name="alert" inputmode="decimal" placeholder="0,00" value="${a?.alert ? (a.alert < 0 ? '-' : '') + amountInput(a.alert) : ''}"></label>
-      <label class="check"><input type="checkbox" name="top" ${a?.top ? 'checked' : ''}> Toujours en haut de sa section sur l'accueil</label>
       ${a ? `<label class="check"><input type="checkbox" name="closed" ${a.closed ? 'checked' : ''}> Compte clôturé (rangé à part dans la liste)</label>`
         : '<label class="field"><span>Solde initial <em>(facultatif, négatif si découvert)</em></span><input name="init" inputmode="decimal" placeholder="0,00"></label>'}
       <div class="actions">
@@ -2149,7 +2146,6 @@ function viewAccountForm(id) {
     const maxPos = Math.max(-1, ...[...store.idx.acc.values()].map(x => x.pos));
     const rec = { ...(a ?? { id: store.newId(), pos: maxPos + 1 }), name, bank: F.bank.value.trim(), kind: F.kind.value };
     if (a) { if (F.closed.checked) rec.closed = true; else delete rec.closed; }
-    if (F.top.checked) rec.top = true; else delete rec.top;
     if (alertAmt) rec.alert = alertAmt; else delete rec.alert;
     await store.upsert('accounts', rec);
     if (init) {
@@ -2204,6 +2200,27 @@ function renderSyncCard() {
       </div>`
     : `<p class="muted">Pas encore configurée : vos données sont enregistrées dans ce navigateur uniquement.
         Il faut renseigner l'identifiant Google dans <code>js/config.js</code>.</p>`}`;
+}
+
+// Ordre des comptes, groupe par groupe comme sur l'accueil : ↑ ↓ font monter ou descendre un compte d'un cran.
+function renderOrderCard() {
+  const card = $('#order-card');
+  if (!card) return;
+  const was = document.activeElement?.closest('#order-card button[data-move]');
+  const { current, savings } = accountGroups(store.todayStr());
+  const btn = (a, d, ok, ico, verb) =>
+    `<button type="button" class="icon-btn" data-move="${d}" data-id="${a.id}" aria-label="${verb} ${esc(a.name)}" ${ok ? '' : 'disabled'}>${ico}</button>`;
+  const list = (label, accs) => accs.length ? `<h3 class="ord-h">${label}</h3><ol class="ord-list">${accs.map((a, i) => `
+      <li><span class="ord-name">${esc(a.name)}</span>${btn(a, -1, i > 0, ICONS.up, 'Monter')}${btn(a, 1, i < accs.length - 1, ICONS.chevron, 'Descendre')}</li>`).join('')}</ol>` : '';
+  card.innerHTML = `
+    <h2>🔀 Ordre des comptes</h2>
+    <p class="muted">Sur l'accueil et dans le menu, sur tous vos appareils.</p>
+    ${list('Comptes courants', current)}${list('Épargne', savings)}`;
+  // Le focus suit le compte déplacé (sur l'autre flèche s'il est arrivé en haut ou en bas).
+  if (was) {
+    const row = card.querySelector(`button[data-id="${was.dataset.id}"]`)?.parentElement;
+    (row?.querySelector(`button[data-move="${was.dataset.move}"]:not(:disabled)`) ?? row?.querySelector('button:not(:disabled)'))?.focus();
+  }
 }
 
 function renderDataCard() {
@@ -2262,7 +2279,19 @@ function viewSettings() {
       <div class="seg-tabs" role="group" aria-label="Densité">${[['confort', 'Confortable'], ['normal', 'Normale'], ['compact', 'Compacte']]
         .map(([k, l]) => `<button type="button" data-density="${k}" class="${document.documentElement.dataset.density === k ? 'on' : ''}" aria-pressed="${document.documentElement.dataset.density === k}">${l}</button>`).join('')}</div>
     </section>
+    <section class="card" id="order-card"></section>
     <section class="card" id="data-card"></section>`;
+  $('#order-card').addEventListener('click', async ev => {
+    const b = ev.target.closest('button[data-move]');
+    if (!b) return;
+    // Échange la position avec le voisin du même groupe ; la carte est redessinée par store.onChange.
+    const { current, savings } = accountGroups(store.todayStr());
+    const list = current.some(a => a.id === b.dataset.id) ? current : savings;
+    const i = list.findIndex(a => a.id === b.dataset.id), x = list[i], y = list[i + Number(b.dataset.move)];
+    if (!x || !y) return;
+    await store.upsertMany([['accounts', { ...x, pos: y.pos }], ['accounts', { ...y, pos: x.pos }]]);
+  });
+  renderOrderCard();
   view.querySelectorAll('button[data-density]').forEach(b => b.addEventListener('click', () => {
     document.documentElement.dataset.density = b.dataset.density;
     try { localStorage.setItem(DENSITY, b.dataset.density); } catch { /* stockage indisponible : le choix ne sera pas retenu */ }
@@ -2497,6 +2526,7 @@ async function start() {
     if (kind === 'local' || kind === 'replace') drive.scheduleSync(kind === 'replace' ? 0 : 2000);
     if (kind === 'remote' || kind === 'replace') refreshListView();
     renderSide();
+    renderOrderCard();
     updatePill();
   });
   drive.onStatus(s => {
