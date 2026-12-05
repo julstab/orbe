@@ -41,13 +41,13 @@ const findBank = account => {
 };
 
 // Lien qui ouvre l'appli de la banque d'un compte, sur Android seulement (null ailleurs, ou appli inconnue).
-// Chrome n'ouvre une appli que par un lien qu'elle accepte, donné à elle seule (package). Sans lien connu,
-// ou si l'appli le refuse, Chrome ouvre sa fiche Play Store, d'où « Ouvrir » la lance.
+// Chrome n'ouvre une appli que par un lien qu'elle accepte, donné à elle seule (package). Sans lien connu, on lui
+// donne le site de la banque. Si l'appli refuse le lien, Chrome ouvre sa fiche Play Store, d'où « Ouvrir » la lance.
 export function bankAppLink(account) {
-  const [, , , app, link] = findBank(account) ?? [];
+  const [, domain, , app, link] = findBank(account) ?? [];
   if (!app || !/Android/i.test(navigator.userAgent)) return null;
-  const [, scheme, rest] = (link ?? `market://details?id=${app}`).match(/^([a-z]+):\/\/(.*)$/);
-  return `intent://${rest}#Intent;scheme=${scheme};package=${link ? app : 'com.android.vending'};end`;
+  const [, scheme, rest] = (link ?? `https://${domain}/`).match(/^([a-z]+):\/\/(.*)$/);
+  return `intent://${rest}#Intent;scheme=${scheme};package=${app};end`;
 }
 
 // HTML du logo d'un compte (taille en px).
