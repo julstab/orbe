@@ -1,17 +1,18 @@
+// Banques connues : [nom, domaine du site, couleur, identifiant de l'appli Android (facultatif, vérifié sur le Play Store)].
 // Logos des banques : icône du site de la banque (service d'icônes de Google, sans fichier dans le site).
 // Un monogramme coloré s'affiche dessous : il reste visible tant que l'icône n'est pas chargée, ou hors ligne.
 const BANKS = [
-  [/populaire/, 'banquepopulaire.fr', '#0b4ea2'],
-  [/credit mutuel/, 'creditmutuel.fr', '#cf0a2c'],
+  [/populaire/, 'banquepopulaire.fr', '#0b4ea2', 'fr.banquepopulaire.cyberplus'],
+  [/credit mutuel/, 'creditmutuel.fr', '#cf0a2c', 'com.cm_prod.bad'],
   [/societe generale/, 'sg.fr', '#e9041e'],
-  [/bourso/, 'boursobank.com', '#d6006f'],
-  [/bforbank/, 'bforbank.com', '#2f2f3a'],
-  [/fortuneo/, 'fortuneo.fr', '#00995c'],
-  [/revolut/, 'revolut.com', '#191c1f'],
-  [/\bn26\b/, 'n26.com', '#2f8f7c'],
-  [/deblock/, 'deblock.com', '#3a3a3a'],
-  [/trade republic/, 'traderepublic.com', '#1a1a1a'],
-  [/hello ?bank/, 'www.hellobank.fr', '#0096d6'], // sans « www », Google n'a pas d'icône
+  [/bourso/, 'boursobank.com', '#d6006f', 'com.boursorama.android.clients'],
+  [/bforbank/, 'bforbank.com', '#2f2f3a', 'com.bforbank.android'],
+  [/fortuneo/, 'fortuneo.fr', '#00995c', 'com.fortuneo.android'],
+  [/revolut/, 'revolut.com', '#191c1f', 'com.revolut.revolut'],
+  [/\bn26\b/, 'n26.com', '#2f8f7c', 'de.number26.android'],
+  [/deblock/, 'deblock.com', '#3a3a3a', 'com.deblock.deblockapp'],
+  [/trade republic/, 'traderepublic.com', '#1a1a1a', 'de.traderepublic.app'],
+  [/hello ?bank/, 'www.hellobank.fr', '#0096d6', 'fr.bnpp.digitalbanking'], // sans « www », Google n'a pas d'icône
   [/credit agricole/, 'credit-agricole.fr', '#00848a'],
   [/caisse d.?epargne/, 'caisse-epargne.fr', '#c4001a'],
   [/banque postale/, 'labanquepostale.fr', '#0f3c8c'],
@@ -33,11 +34,24 @@ function initials(name) {
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0][0]).toUpperCase();
 }
 
+const findBank = account => {
+  const n = norm(account.bank || account.name || '');
+  return BANKS.find(([re]) => re.test(n)) ?? BANKS.find(([re]) => re.test(norm(account.name)));
+};
+
+// Lien qui ouvre l'appli de la banque d'un compte, sur Android seulement (null ailleurs, ou appli inconnue).
+// Chrome ne lance pas une appli par son seul identifiant : le Play Store le fait (market://launch).
+export function bankAppLink(account) {
+  const app = findBank(account)?.[3];
+  if (!app || !/Android/i.test(navigator.userAgent)) return null;
+  return `intent://launch?id=${app}#Intent;scheme=market;package=com.android.vending;end`;
+}
+
 // HTML du logo d'un compte (taille en px).
 export function bankLogo(account, size = 40) {
   const label = account.bank || account.name || '';
   const n = norm(label);
-  const hit = BANKS.find(([re]) => re.test(n)) ?? BANKS.find(([re]) => re.test(norm(account.name)));
+  const hit = findBank(account);
   let color = hit?.[2];
   if (!color) {
     let h = 0;

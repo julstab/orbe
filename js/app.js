@@ -6,7 +6,7 @@ import * as recur from './recur.js';
 import * as stats from './stats.js';
 import * as ticket from './ticket.js';
 import * as assistant from './assistant.js';
-import { bankLogo } from './banks.js';
+import { bankLogo, bankAppLink } from './banks.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const view = $('#view');
@@ -75,6 +75,7 @@ const ICONS = {
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
   chevron: icon('<path d="M6 9l6 6 6-6"/>'),
   up: icon('<path d="M6 15l6-6 6 6"/>'),
+  external: icon('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>'),
   // Étoile à quatre branches, dans l'esprit de Gemini (pleine, pas au trait).
   gemini: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z"/></svg>',
   gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
@@ -373,9 +374,11 @@ function renderSummary(id) {
   const b = store.balances(id);
   const a = store.idx.acc.get(id);
   const later = `<div><span class="label">Après les opé. à venir</span><span class="amt ${negClass(b.all)}">${money(b.all)}</span></div>`;
+  const app = bankAppLink(a); // téléphone Android seulement
   $('#summary').innerHTML = `
     <div class="summary-head">${bankLogo(a, 44)}
       <div><span class="label">Solde pointé</span><span class="amt big ${negClass(b.chk)}">${money(b.chk)}</span></div>
+      ${app ? `<a class="icon-btn bank-app" href="${app}" aria-label="Ouvrir l'appli ${esc(a.bank || a.name)}" title="Ouvrir l'appli ${esc(a.bank || a.name)}">${ICONS.external}</a>` : ''}
       <a class="icon-btn" href="#/compte/${id}/modifier" aria-label="Modifier le compte" title="Modifier le compte">${ICONS.pencil}</a></div>
     ${accKind(a) === 'courant' ? monthEndHtml(a, monthEnd(a), later) : `<div class="row2">${later}</div>`}`;
 }
