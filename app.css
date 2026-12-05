@@ -274,6 +274,19 @@ main.chat-page { display: flex; flex-direction: column; min-height: calc(100dvh 
 .acc-bank { display: block; font-size: 12.5px; color: var(--muted); }
 .acc-bal { text-align: right; }
 .acc-bal .amt { font-weight: 500; }
+/* Ligne de compte de l'accueil : le lien du compte s'étire sur toute la ligne, la pastille 📱 passe au-dessus. */
+.acc.with-app { position: relative; }
+.acc.with-app .acc-main { color: inherit; text-decoration: none; }
+.acc.with-app .acc-main::after { content: ""; position: absolute; inset: 0; }
+.acc.with-app .acc-main:focus-visible { outline: none; }
+.acc.with-app:has(.acc-main:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+/* Pastille 📱 qui ouvre l'appli de la banque (téléphone Android seulement). */
+.app-ico {
+  position: relative; flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--accent-soft); font-size: 19px; line-height: 1; text-decoration: none;
+}
+.summary-head .app-ico { margin-left: auto; }
+.summary-head .app-ico + .icon-btn { margin-left: 0; }
 details.closed > summary { cursor: pointer; color: var(--muted); padding: 8px 4px; margin-bottom: 8px; }
 .empty-state { text-align: center; padding: 32px 16px; display: grid; gap: 12px; justify-items: center; }
 

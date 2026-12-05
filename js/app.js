@@ -74,9 +74,7 @@ const ICONS = {
   trash: icon('<path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l1 12.5h9l1-12.5"/>'),
   close: icon('<path d="M6 6l12 12M18 6L6 18"/>'),
   chevron: icon('<path d="M6 9l6 6 6-6"/>'),
-  up: icon('<path d="M6 15l6-6 6 6"/>'),
-  external: icon('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/>'),
-  // Étoile à quatre branches, dans l'esprit de Gemini (pleine, pas au trait).
+  up: icon('<path d="M6 15l6-6 6 6"/>'),  // Étoile à quatre branches, dans l'esprit de Gemini (pleine, pas au trait).
   gemini: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2Q13 11 22 12Q13 13 12 22Q11 13 2 12Q11 11 12 2Z"/></svg>',
   gear: icon('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
 };
@@ -276,11 +274,13 @@ function viewAccounts() {
   // Sur l'accueil, chaque compte affiche son solde pointé : celui de la banque.
   const row = a => {
     const c = chk.get(a.id) ?? store.balances(a.id, today).chk; // les comptes clôturés ne sont pas dans chk
-    return `<a class="acc" href="#/compte/${a.id}">
+    // Toute la ligne ouvre le compte (lien étiré sur la ligne), sauf la pastille 📱 qui ouvre l'appli de la banque.
+    return `<div class="acc with-app">
       ${bankLogo(a, 34)}
-      <span class="acc-main"><span class="acc-name">${esc(a.name)}</span><span class="acc-bank">${esc(a.bank)}</span></span>
+      <a class="acc-main" href="#/compte/${a.id}"><span class="acc-name">${esc(a.name)}</span><span class="acc-bank">${esc(a.bank)}</span></a>
       <span class="acc-bal"><span class="amt ${c > 0 ? 'pos' : negClass(c)}">${money(c)}</span></span>
-    </a>`;
+      ${appButton(a)}
+    </div>`;
   };
   const totalOf = list => list.reduce((s, a) => s + chk.get(a.id), 0);
   const tCurrent = totalOf(current), tSavings = totalOf(savings);
@@ -370,15 +370,21 @@ function viewAccount(id) {
   });
 }
 
+// Pastille 📱 qui ouvre l'appli de la banque du compte : téléphone Android et banque connue seulement.
+function appButton(a) {
+  const href = bankAppLink(a);
+  const label = `Ouvrir l'appli ${esc(a.bank || a.name)}`;
+  return href ? `<a class="app-ico" href="${href}" aria-label="${label}" title="${label}">📱</a>` : '';
+}
+
 function renderSummary(id) {
   const b = store.balances(id);
   const a = store.idx.acc.get(id);
   const later = `<div><span class="label">Après les opé. à venir</span><span class="amt ${negClass(b.all)}">${money(b.all)}</span></div>`;
-  const app = bankAppLink(a); // téléphone Android seulement
   $('#summary').innerHTML = `
     <div class="summary-head">${bankLogo(a, 44)}
       <div><span class="label">Solde pointé</span><span class="amt big ${negClass(b.chk)}">${money(b.chk)}</span></div>
-      ${app ? `<a class="icon-btn bank-app" href="${app}" aria-label="Ouvrir l'appli ${esc(a.bank || a.name)}" title="Ouvrir l'appli ${esc(a.bank || a.name)}">${ICONS.external}</a>` : ''}
+      ${appButton(a)}
       <a class="icon-btn" href="#/compte/${id}/modifier" aria-label="Modifier le compte" title="Modifier le compte">${ICONS.pencil}</a></div>
     ${accKind(a) === 'courant' ? monthEndHtml(a, monthEnd(a), later) : `<div class="row2">${later}</div>`}`;
 }
