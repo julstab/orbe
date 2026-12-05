@@ -1,17 +1,18 @@
-// Banques connues : [nom, domaine du site, couleur, identifiant de l'appli Android (facultatif, vérifié sur le Play Store)].
+// Banques connues : [nom, domaine du site, couleur, identifiant de l'appli Android (facultatif, vérifié sur le Play Store),
+//   lien que l'appli accepte (facultatif, essayé par JR sur son téléphone le 2026-12-05)].
 // Logos des banques : icône du site de la banque (service d'icônes de Google, sans fichier dans le site).
 // Un monogramme coloré s'affiche dessous : il reste visible tant que l'icône n'est pas chargée, ou hors ligne.
 const BANKS = [
   [/populaire/, 'banquepopulaire.fr', '#0b4ea2', 'fr.banquepopulaire.cyberplus'],
   [/credit mutuel/, 'creditmutuel.fr', '#cf0a2c', 'com.cm_prod.bad'],
   [/societe generale/, 'sg.fr', '#e9041e'],
-  [/bourso/, 'boursobank.com', '#d6006f', 'com.boursorama.android.clients'],
+  [/bourso/, 'boursobank.com', '#d6006f', 'com.boursorama.android.clients', 'https://clients.boursobank.com/'],
   [/bforbank/, 'bforbank.com', '#2f2f3a', 'com.bforbank.android'],
-  [/fortuneo/, 'fortuneo.fr', '#00995c', 'com.fortuneo.android'],
-  [/revolut/, 'revolut.com', '#191c1f', 'com.revolut.revolut'],
+  [/fortuneo/, 'fortuneo.fr', '#00995c', 'com.fortuneo.android', 'https://mabanque.fortuneo.fr/'],
+  [/revolut/, 'revolut.com', '#191c1f', 'com.revolut.revolut', 'revolut://open'],
   [/\bn26\b/, 'n26.com', '#2f8f7c', 'de.number26.android'],
   [/deblock/, 'deblock.com', '#3a3a3a', 'com.deblock.deblockapp'],
-  [/trade republic/, 'traderepublic.com', '#1a1a1a', 'de.traderepublic.app'],
+  [/trade republic/, 'traderepublic.com', '#1a1a1a', 'de.traderepublic.app', 'traderepublic://open'],
   [/hello ?bank/, 'www.hellobank.fr', '#0096d6', 'fr.bnpp.digitalbanking'], // sans « www », Google n'a pas d'icône
   [/credit agricole/, 'credit-agricole.fr', '#00848a'],
   [/caisse d.?epargne/, 'caisse-epargne.fr', '#c4001a'],
@@ -40,11 +41,13 @@ const findBank = account => {
 };
 
 // Lien qui ouvre l'appli de la banque d'un compte, sur Android seulement (null ailleurs, ou appli inconnue).
-// Chrome ne lance pas une appli par son seul identifiant : le Play Store le fait (market://launch).
+// Chrome n'ouvre une appli que par un lien qu'elle accepte, donné à elle seule (package). Sans lien connu,
+// ou si l'appli le refuse, Chrome ouvre sa fiche Play Store, d'où « Ouvrir » la lance.
 export function bankAppLink(account) {
-  const app = findBank(account)?.[3];
+  const [, , , app, link] = findBank(account) ?? [];
   if (!app || !/Android/i.test(navigator.userAgent)) return null;
-  return `intent://launch?id=${app}#Intent;scheme=market;package=com.android.vending;end`;
+  const [, scheme, rest] = (link ?? `market://launch?id=${app}`).match(/^([a-z]+):\/\/(.*)$/);
+  return `intent://${rest}#Intent;scheme=${scheme};package=${link ? app : 'com.android.vending'};end`;
 }
 
 // HTML du logo d'un compte (taille en px).
