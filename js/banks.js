@@ -46,7 +46,7 @@ const findBank = account => {
 export function bankAppLink(account) {
   const [, , , app, link] = findBank(account) ?? [];
   if (!app || !/Android/i.test(navigator.userAgent)) return null;
-  const [, scheme, rest] = (link ?? `market://launch?id=${app}`).match(/^([a-z]+):\/\/(.*)$/);
+  const [, scheme, rest] = (link ?? `market://details?id=${app}`).match(/^([a-z]+):\/\/(.*)$/);
   return `intent://${rest}#Intent;scheme=${scheme};package=${link ? app : 'com.android.vending'};end`;
 }
 
