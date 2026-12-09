@@ -816,9 +816,11 @@ function suggestedSide(t, pairChosen, current) {
   return { type, cat };
 }
 
-// Montant affiché sous un libellé suggéré : le dernier montant, dans le sens que le choix donnera (virement en dépense).
-const suggestedAmt = (t, pairChosen, current) =>
-  Math.abs(t.last.amt) * (suggestedSide(t, pairChosen, current).type === 'R' ? 1 : -1);
+// Ligne affichée sous un libellé suggéré : la catégorie et le dernier montant que le choix donnera (virement en dépense).
+function suggestedInfo(t, pairChosen, current) {
+  const { type, cat } = suggestedSide(t, pairChosen, current);
+  return `<span class="s-cat">${esc(catLabel(cat))}</span><span>${signed(Math.abs(t.last.amt) * (type === 'R' ? 1 : -1))}</span>`;
+}
 
 // Chèques : le numéro est rangé dans « ref », comme dans MaxiComptes. Seul le mode « Chèque » en a un
 // (pas « Chèque de banque »).
@@ -1190,7 +1192,7 @@ function viewEntryForm(id, accId) {
     picks = suggest(F.title.value);
     box.hidden = !picks.length;
     box.innerHTML = picks.map((t, i) => `<button type="button" data-i="${i}">
-      <span>${esc(t.title)}</span><small><span class="s-cat">${esc(catLabel(t.cat))}</span><span>${signed(suggestedAmt(t, !!F.pair.value, currentType()))}</span></small></button>`).join('');
+      <span>${esc(t.title)}</span><small>${suggestedInfo(t, !!F.pair.value, currentType())}</small></button>`).join('');
   });
   box.addEventListener('mousedown', ev => ev.preventDefault());
   box.addEventListener('click', ev => {
@@ -1756,7 +1758,7 @@ function viewOrderForm(id) {
     picks = suggest(F.title.value);
     box.hidden = !picks.length;
     box.innerHTML = picks.map((t, i) => `<button type="button" data-i="${i}">
-      <span>${esc(t.title)}</span><small><span class="s-cat">${esc(catLabel(t.cat))}</span><span>${signed(suggestedAmt(t, !!F.pair.value, currentType()))}</span></small></button>`).join('');
+      <span>${esc(t.title)}</span><small>${suggestedInfo(t, !!F.pair.value, currentType())}</small></button>`).join('');
   });
   box.addEventListener('mousedown', ev => ev.preventDefault());
   box.addEventListener('click', ev => {
