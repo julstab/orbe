@@ -1159,7 +1159,9 @@ function viewEntryForm(id, accId) {
   function applySuggestion(t) {
     const last = t.last;
     F.title.value = t.title;
-    const ty = last.amt > 0 ? 'R' : 'D';
+    // Virement : le sens ne vient pas de la dernière opération du libellé, qui peut être sa moitié créditée.
+    // Avec un compte de virement déjà choisi, le sens en cours est gardé ; sinon, un virement part du compte (dépense).
+    const ty = F.pair.value ? currentType() : last.pair ? 'D' : last.amt > 0 ? 'R' : 'D';
     f.querySelector(`input[name=type][value=${ty}]`).checked = true;
     F.cat.innerHTML = catOptions(ty, titleCat(t, ty));
     if (liveMode(last.mode)) F.mode.innerHTML = modeOptions(last.mode);
