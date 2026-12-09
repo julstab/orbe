@@ -816,6 +816,10 @@ function suggestedSide(t, pairChosen, current) {
   return { type, cat };
 }
 
+// Montant affiché sous un libellé suggéré : le dernier montant, dans le sens que le choix donnera (virement en dépense).
+const suggestedAmt = (t, pairChosen, current) =>
+  Math.abs(t.last.amt) * (suggestedSide(t, pairChosen, current).type === 'R' ? 1 : -1);
+
 // Chèques : le numéro est rangé dans « ref », comme dans MaxiComptes. Seul le mode « Chèque » en a un
 // (pas « Chèque de banque »).
 // Modes que JR n'utilise plus : absents des listes et des propositions, mais gardés sur les anciennes opérations.
@@ -1186,7 +1190,7 @@ function viewEntryForm(id, accId) {
     picks = suggest(F.title.value);
     box.hidden = !picks.length;
     box.innerHTML = picks.map((t, i) => `<button type="button" data-i="${i}">
-      <span>${esc(t.title)}</span><small><span class="s-cat">${esc(catLabel(t.cat))}</span><span>${signed(t.last.amt)}</span></small></button>`).join('');
+      <span>${esc(t.title)}</span><small><span class="s-cat">${esc(catLabel(t.cat))}</span><span>${signed(suggestedAmt(t, !!F.pair.value, currentType()))}</span></small></button>`).join('');
   });
   box.addEventListener('mousedown', ev => ev.preventDefault());
   box.addEventListener('click', ev => {
@@ -1752,7 +1756,7 @@ function viewOrderForm(id) {
     picks = suggest(F.title.value);
     box.hidden = !picks.length;
     box.innerHTML = picks.map((t, i) => `<button type="button" data-i="${i}">
-      <span>${esc(t.title)}</span><small><span class="s-cat">${esc(catLabel(t.cat))}</span><span>${signed(t.last.amt)}</span></small></button>`).join('');
+      <span>${esc(t.title)}</span><small><span class="s-cat">${esc(catLabel(t.cat))}</span><span>${signed(suggestedAmt(t, !!F.pair.value, currentType()))}</span></small></button>`).join('');
   });
   box.addEventListener('mousedown', ev => ev.preventDefault());
   box.addEventListener('click', ev => {
