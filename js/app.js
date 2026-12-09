@@ -802,6 +802,20 @@ function titleCat(t, type) {
   return c && store.idx.cat.get(c)?.type !== type ? twinCat(c) : c;
 }
 
+// Sens et catégorie d'un libellé choisi dans les suggestions des formulaires (opération, récurrente).
+// Virement (dernière opération liée, ou créée par une récurrente liée) : le sens ne vient pas de cette opération, qui peut
+// être la moitié créditée. Avec un compte de virement choisi, le sens en cours est gardé ; sinon, dépense. La catégorie
+// est alors celle de la moitié du bon côté, qui peut porter un autre nom (« Remboursement prêt » / « Prêt auto »).
+function suggestedSide(t, pairChosen, current) {
+  const last = t.last;
+  const orders = new Map(recur.activeOrders().map(o => [o.id, o]));
+  const other = last.pair ? store.idx.entry.get(last.pair) : last.ord ? orders.get(orders.get(last.ord)?.pair) : null;
+  const type = pairChosen ? current : other ? 'D' : last.amt > 0 ? 'R' : 'D';
+  const otherSide = other && (last.amt > 0) !== (type === 'R');
+  const cat = otherSide && store.idx.cat.get(other.cat)?.type === type ? other.cat : titleCat(t, type);
+  return { type, cat };
+}
+
 // Chèques : le numéro est rangé dans « ref », comme dans MaxiComptes. Seul le mode « Chèque » en a un
 // (pas « Chèque de banque »).
 // Modes que JR n'utilise plus : absents des listes et des propositions, mais gardés sur les anciennes opérations.
@@ -1159,11 +1173,9 @@ function viewEntryForm(id, accId) {
   function applySuggestion(t) {
     const last = t.last;
     F.title.value = t.title;
-    // Virement : le sens ne vient pas de la dernière opération du libellé, qui peut être sa moitié créditée.
-    // Avec un compte de virement déjà choisi, le sens en cours est gardé ; sinon, un virement part du compte (dépense).
-    const ty = F.pair.value ? currentType() : last.pair ? 'D' : last.amt > 0 ? 'R' : 'D';
+    const { type: ty, cat } = suggestedSide(t, !!F.pair.value, currentType());
     f.querySelector(`input[name=type][value=${ty}]`).checked = true;
-    F.cat.innerHTML = catOptions(ty, titleCat(t, ty));
+    F.cat.innerHTML = catOptions(ty, cat);
     if (liveMode(last.mode)) F.mode.innerHTML = modeOptions(last.mode);
     F.amt.placeholder = `dernier : ${amountInput(last.amt)}`;
     box.hidden = true;
@@ -1748,9 +1760,9 @@ function viewOrderForm(id) {
     if (!b) return;
     const last = picks[+b.dataset.i].last;
     F.title.value = picks[+b.dataset.i].title;
-    const ty = last.amt > 0 ? 'R' : 'D';
+    const { type: ty, cat } = suggestedSide(picks[+b.dataset.i], !!F.pair.value, currentType());
     f.querySelector(`input[name=type][value=${ty}]`).checked = true;
-    F.cat.innerHTML = catOptions(ty, titleCat(picks[+b.dataset.i], ty));
+    F.cat.innerHTML = catOptions(ty, cat);
     if (liveMode(last.mode)) F.mode.innerHTML = modeOptions(last.mode);
     F.amt.placeholder = `dernier : ${amountInput(last.amt)}`;
     box.hidden = true;
