@@ -6,7 +6,7 @@ import * as recur from './recur.js';
 import * as stats from './stats.js';
 import * as ticket from './ticket.js';
 import * as assistant from './assistant.js';
-import { bankLogo, bankAppLink } from './banks.js';
+import { bankLogo, bankAppLink, pointedByDefault } from './banks.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const view = $('#view');
@@ -623,12 +623,14 @@ async function saveDraft(d) {
   const rec = { id: store.newId(), acc: d.acc, date: d.date, amt: d.amt, title: d.title };
   if (d.cat) rec.cat = d.cat;
   if (d.mode) rec.mode = d.mode;
+  if (pointedByDefault(store.idx.acc.get(d.acc))) rec.chk = true;
   const items = [['entries', rec]];
   if (d.pair) {
     const q = { id: store.newId(), acc: d.pair, date: d.date, amt: -d.amt, title: d.title, pair: rec.id };
     const c = twinCat(d.cat);
     if (c) q.cat = c;
     if (d.mode) q.mode = d.mode;
+    if (pointedByDefault(store.idx.acc.get(d.pair))) q.chk = true;
     rec.pair = q.id;
     items.push(['entries', q]);
   }
@@ -1376,6 +1378,11 @@ function viewEntryForm(id, accId) {
     F.acc.value = d.acc;
     F.pair.value = d.pair || '';
   }
+  if (!e) { // nouvelle opération : pointée d'office sur certains comptes (Trade Republic, Revolut)
+    const syncChk = () => { F.chk.checked = pointedByDefault(store.idx.acc.get(F.acc.value)); };
+    F.acc.addEventListener('change', syncChk);
+    syncChk();
+  }
   if (say) {
     const { sync } = wireAiBar(() => readSentence());
     if (pendingSentence) { // phrase saisie ou dictée depuis la page d'un compte
@@ -1425,7 +1432,10 @@ function viewEntryForm(id, accId) {
         const c = twinCat(rec.cat);
         if (c) q.cat = c; else delete q.cat;
       }
-      if (p && p.acc !== F.pair.value) delete q.chk; // passée sur un autre compte : à repointer
+      // Créée, ou passée sur un autre compte : à pointer, sauf sur un compte pointé d'office.
+      if (!p || p.acc !== F.pair.value) {
+        if (pointedByDefault(store.idx.acc.get(F.pair.value))) q.chk = true; else delete q.chk;
+      }
       q.acc = F.pair.value;
       q.date = rec.date;
       q.amt = -rec.amt;

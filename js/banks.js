@@ -40,6 +40,10 @@ const findBank = account => {
   return BANKS.find(([re]) => re.test(n)) ?? BANKS.find(([re]) => re.test(norm(account.name)));
 };
 
+// Banques où une opération saisie est pointée d'office (demande de JR) : elle y apparaît tout de suite.
+const POINTED = ['revolut.com', 'traderepublic.com'];
+export const pointedByDefault = account => !!account && POINTED.includes(findBank(account)?.[1]);
+
 // Lien qui ouvre l'appli de la banque d'un compte, sur Android seulement (null ailleurs, ou appli inconnue).
 // Chrome n'ouvre une appli que par un lien qu'elle accepte, donné à elle seule (package). Sans lien connu, on lui
 // donne le site de la banque. Si l'appli refuse le lien, Chrome ouvre sa fiche Play Store, d'où « Ouvrir » la lance.
