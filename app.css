@@ -644,7 +644,7 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
 /* Fiches d'opération et de récurrente sur téléphone : tout tient sur un écran (demandes de JR). Champs courts
    deux par deux, espacements resserrés. */
 @media (max-width: 999px) {
-  main:has(:is(.op-form, .rec-form)) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); } /* pas de barre du bas ici */
+  main:has(:is(.op-form, .rec-form, .acc-form)) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); } /* pas de barre du bas ici */
   :is(.op-form, .rec-form) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
   :is(.op-form, .rec-form) > * { grid-column: 1 / -1; }
   :is(.op-form, .rec-form) > .grid2 { display: contents; }
@@ -688,4 +688,9 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
   .rec-form > .check { min-height: 36px; }
   .rec-form > .hint { order: 11; margin: 0; font-size: 12px; line-height: 1.35; }
   .rec-form > .actions { order: 12; }
+
+  /* Compte : espacements resserrés. */
+  .acc-form { gap: 8px; }
+  .acc-form .field { gap: 4px; }
+  .acc-form .field em { font-size: 12px; }
 }

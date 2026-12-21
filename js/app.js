@@ -2145,7 +2145,7 @@ function viewAccountForm(id) {
   setHeader(a ? 'Modifier le compte' : 'Nouveau compte', true);
   const n = a ? (store.idx.byAcc.get(a.id)?.length ?? 0) : 0;
   view.innerHTML = `
-    <form id="f" class="form card" autocomplete="off" novalidate>
+    <form id="f" class="form card acc-form" autocomplete="off" novalidate>
       <label class="field"><span>Nom du compte</span><input name="name" required value="${esc(a?.name)}"></label>
       <label class="field"><span>Banque</span><input name="bank" value="${esc(a?.bank)}"></label>
       <label class="field"><span>Type de compte</span><select name="kind">
