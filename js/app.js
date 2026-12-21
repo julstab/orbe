@@ -1716,7 +1716,7 @@ function viewOrderForm(id) {
   const next = o && recur.nextDue(o);
 
   view.innerHTML = `
-    <form id="f" class="form card cols2" autocomplete="off" novalidate>
+    <form id="f" class="form card cols2 rec-form" autocomplete="off" novalidate>
       <div class="seg" role="radiogroup" aria-label="Type d'opération">
         <label><input type="radio" name="type" value="D" ${type === 'D' ? 'checked' : ''}><span>Dépense</span></label>
         <label><input type="radio" name="type" value="R" ${type === 'R' ? 'checked' : ''}><span>Recette</span></label>
@@ -1729,7 +1729,7 @@ function viewOrderForm(id) {
       <label class="field"><span>Montant</span>
         <input name="amt" inputmode="decimal" required value="${o ? amountInput(o.amt) : ''}" placeholder="0,00"></label>
       <label class="field"><span>Compte</span><select name="acc">${accOptions(acc)}</select></label>
-      <label class="field"><span>Virement avec le compte <em>(facultatif : crée l'opération inverse sur ce compte)</em></span>
+      <label class="field"><span>Virement avec <em>(facultatif : crée l'opération inverse sur ce compte)</em></span>
         <select name="pair"><option value="">— Aucun —</option>${accOptions(p?.acc)}</select></label>
       <div class="grid2">
         <label class="field"><span>Jour du mois</span>
@@ -1743,7 +1743,7 @@ function viewOrderForm(id) {
       </div>
       <label class="field"><span>Mode</span><select name="mode">${modeOptions(o?.mode ?? '')}</select></label>
       ${catField(catOptions(type, o?.cat, true))}
-      <label class="check"><input type="checkbox" name="chk" ${o?.chk ? 'checked' : ''}> Pointer automatiquement les opérations créées</label>
+      <label class="check"><input type="checkbox" name="chk" ${o?.chk ? 'checked' : ''}> Pointer les opérations créées</label>
       <p class="hint">${o ? (next ? `Prochaine échéance : ${fullDate(next)}.` : 'Terminée : plus aucune échéance à venir.')
         : 'Les échéances déjà passées depuis la date de début seront créées à l\'enregistrement.'}
         Les mois plus courts, l'échéance tombe le dernier jour du mois. Les opérations déjà créées ne sont pas modifiées.</p>
