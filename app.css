@@ -640,3 +640,31 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
   .sel-word { display: none; } /* barre de sélection : le nombre seul, comme dans les applis Android */
   .sel-count { font-size: 17px; }
 }
+
+/* Fiche d'opération sur téléphone : tout tient sur un écran (demande de JR). Champs courts deux par deux
+   (Montant | Date, Mode | Compte), case « pointée » à côté d'Enregistrer, espacements resserrés. */
+@media (max-width: 999px) {
+  main:has(.op-form) { padding-bottom: calc(16px + env(safe-area-inset-bottom)); } /* pas de barre du bas ici */
+  .op-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .op-form > * { grid-column: 1 / -1; }
+  .op-form > .grid2 { display: contents; }
+  .op-form .field { gap: 4px; min-width: 0; }
+  .op-form input[type=date] { min-width: 0; padding-inline: 10px; }
+  .op-form .field em { display: none; }
+  .op-form .seg span { padding: 7px; }
+  .op-form > .field:has([name=amt]) { order: 1; grid-column: 1; }
+  .op-form > .grid2 > .field:has([name=date]) { order: 2; grid-column: 2; }
+  .op-form > .cat-field { order: 3; }
+  .op-form > .grid2 > .field:has([name=mode]) { order: 4; grid-column: 1; }
+  .op-form > .field:has([name=acc]) { order: 5; grid-column: 2; }
+  .op-form > #cheque-field { order: 6; }
+  .op-form > .field:has([name=pair]) { order: 7; }
+  .op-form > .check { order: 8; }
+  .op-form > .actions { order: 9; }
+  .op-form > .check:has(~ .actions:not(:has(#dup))) { grid-column: 1; }
+  .op-form > .actions:not(:has(#dup)) { grid-column: 2; }
+  /* Chèque : le numéro à côté du mode, et Compte | Virement sur la ligne suivante. */
+  .op-form:has(#cheque-field:not([hidden])) > #cheque-field { order: 4; grid-column: 2; }
+  .op-form:has(#cheque-field:not([hidden])) > .field:has([name=acc]) { grid-column: 1; }
+  .op-form:has(#cheque-field:not([hidden])) > .field:has([name=pair]) { grid-column: 2; }
+}

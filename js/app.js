@@ -1129,7 +1129,7 @@ function viewEntryForm(id, accId) {
   const defaultMode = (store.data?.modes ?? []).includes('Carte') ? 'Carte' : '';
 
   view.innerHTML = `
-    <form id="f" class="form card cols2" autocomplete="off" novalidate>
+    <form id="f" class="form card cols2 op-form" autocomplete="off" novalidate>
       ${e ? '' : `<div class="ai-block">
         ${aiBar()}
         <input type="file" id="photo" accept="image/*" capture="environment" hidden>
@@ -1155,7 +1155,7 @@ function viewEntryForm(id, accId) {
         <input name="ref" inputmode="numeric" maxlength="20" value="${isCheque(e?.mode) ? esc(e.ref) : ''}"></label>
       ${catField(catOptions(type, e?.cat, true))}
       <label class="field"><span>Compte</span><select name="acc">${accOptions(acc)}</select></label>
-      <label class="field"><span>Virement avec le compte <em>(facultatif : crée l'opération inverse sur ce compte)</em></span>
+      <label class="field"><span>Virement avec <em>(facultatif : crée l'opération inverse sur ce compte)</em></span>
         <select name="pair"><option value="">— Aucun —</option>${accOptions(p?.acc)}</select></label>
       <label class="check"><input type="checkbox" name="chk" ${e?.chk ? 'checked' : ''}> Opération pointée</label>
       <div class="actions">
