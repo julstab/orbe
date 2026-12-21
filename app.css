@@ -710,3 +710,20 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
 .stmt-fold > summary::-webkit-details-marker { display: none; }
 .stmt-fold .fold-ico { display: inline-block; transition: transform .15s; }
 .stmt-fold[open] .fold-ico { transform: rotate(90deg); }
+/* Cartes des Réglages : repliées sur leur titre sur téléphone, toutes ouvertes sur PC. */
+.set-fold > summary { cursor: pointer; list-style: none; }
+.set-fold > summary::-webkit-details-marker { display: none; }
+.set-fold > summary h2 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; }
+.set-fold[open] > summary h2 { margin-bottom: 8px; }
+.set-fold .fold-ico { color: var(--muted); transition: transform .15s; }
+.set-fold[open] .fold-ico { transform: rotate(90deg); }
+@media (max-width: 999px) {
+  .set-fold { padding: 12px 14px; margin-bottom: 6px; }
+  .set-fold p { font-size: 13px; line-height: 1.4; margin-bottom: 8px; }
+}
+@media (min-width: 1000px) {
+  .set-fold:not([open])::details-content { content-visibility: visible; }
+  .set-fold > summary { cursor: default; pointer-events: none; }
+  .set-fold > summary h2 { margin-bottom: 8px; }
+  .set-fold .fold-ico { display: none; }
+}

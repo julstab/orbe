@@ -2233,7 +2233,6 @@ function renderSyncCard() {
   const s = store.syncState;
   const st = drive.status;
   card.innerHTML = `
-    <h2>☁️ Synchronisation Google Drive</h2>
     ${drive.configured() ? `
       <p>État : <strong>${esc(SYNC_TEXT[st.state] ?? st.state)}</strong>${st.message && st.state === 'error' ? ` — ${esc(st.message)}` : ''}</p>
       <p class="muted">Dernière synchronisation : ${s.lastSync ? dateTime(s.lastSync) : 'jamais'}${store.isDirty() ? ' · des modifications attendent d\'être envoyées' : ''}</p>
@@ -2256,7 +2255,6 @@ function renderOrderCard() {
   const list = (label, accs) => accs.length ? `<h3 class="ord-h">${label}</h3><ol class="ord-list">${accs.map((a, i) => `
       <li><span class="ord-name">${esc(a.name)}</span>${btn(a, -1, i > 0, ICONS.up, 'Monter')}${btn(a, 1, i < accs.length - 1, ICONS.chevron, 'Descendre')}</li>`).join('')}</ol>` : '';
   card.innerHTML = `
-    <h2>🔀 Ordre des comptes</h2>
     <p class="muted">Sur l'accueil et dans le menu, sur tous vos appareils.</p>
     ${list('Comptes courants', current)}${list('Épargne', savings)}`;
   // Le focus suit le compte déplacé (sur l'autre flèche s'il est arrivé en haut ou en bas).
@@ -2273,7 +2271,6 @@ function renderDataCard() {
     ? `${plural(store.idx.acc.size, 'compte', 'comptes')} · ${plural(store.idx.entry.size, 'opération', 'opérations')} · ${plural(store.idx.cat.size, 'catégorie', 'catégories')} · ${plural(store.data.orders.filter(o => !o.del).length, 'opération récurrente', 'opérations récurrentes')}`
     : 'Aucune donnée.';
   card.innerHTML = `
-    <h2>💾 Données et copie de sauvegarde</h2>
     <p class="muted">${counts}</p>
     <button class="btn ghost" data-action="export" ${store.data ? '' : 'disabled'}>Télécharger une copie (JSON)</button>`;
 }
@@ -2283,7 +2280,6 @@ function renderTicketCard() {
   if (!card) return;
   const key = ticket.getKey();
   card.innerHTML = `
-    <h2>📸 Lecture des tickets (Gemini)</h2>
     <p class="muted">Pour remplir une opération à partir d'une photo de ticket ou d'une capture d'écran.
       Créez une clé gratuite, sans carte bancaire, sur
       <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a>
@@ -2307,23 +2303,22 @@ function renderTicketCard() {
 
 function viewSettings() {
   setHeader('Réglages', true);
+  // Sur téléphone, chaque carte est repliée sur son titre et une seule s'ouvre à la fois, pour tenir sur un écran.
+  const fold = (title, id, body = '') =>
+    `<details class="card set-fold" name="reglages"><summary><h2>${title} <span class="fold-ico">›</span></h2></summary><div${id ? ` id="${id}"` : ''}>${body}</div></details>`;
   view.innerHTML = `
-    <section class="card" id="sync-card"></section>
-    <section class="card" id="ticket-card"></section>
-    <section class="card">
-      <h2>📥 Importer une sauvegarde</h2>
+    ${fold('☁️ Synchronisation Google Drive', 'sync-card')}
+    ${fold('📸 Lecture des tickets (Gemini)', 'ticket-card')}
+    ${fold('📥 Importer une sauvegarde', '', `
       <p class="muted">Sauvegarde JSON de MaxiComptes, ou copie téléchargée depuis cette appli. <strong>Remplace toutes les données actuelles</strong>, ici et sur le Drive.</p>
       <input type="file" id="imp" accept=".json,application/json" aria-label="Fichier de sauvegarde">
-      <div id="imp-report"></div>
-    </section>
-    <section class="card">
-      <h2>📏 Densité des listes d'opérations</h2>
+      <div id="imp-report"></div>`)}
+    ${fold('📏 Densité des listes d\'opérations', '', `
       <p class="muted">Sur cet appareil. « Normale » resserre les lignes sur téléphone ; « Compacte » montre le plus d'opérations possible.</p>
       <div class="seg-tabs" role="group" aria-label="Densité">${[['confort', 'Confortable'], ['normal', 'Normale'], ['compact', 'Compacte']]
-        .map(([k, l]) => `<button type="button" data-density="${k}" class="${document.documentElement.dataset.density === k ? 'on' : ''}" aria-pressed="${document.documentElement.dataset.density === k}">${l}</button>`).join('')}</div>
-    </section>
-    <section class="card" id="order-card"></section>
-    <section class="card" id="data-card"></section>`;
+        .map(([k, l]) => `<button type="button" data-density="${k}" class="${document.documentElement.dataset.density === k ? 'on' : ''}" aria-pressed="${document.documentElement.dataset.density === k}">${l}</button>`).join('')}</div>`)}
+    ${fold('🔀 Ordre des comptes', 'order-card')}
+    ${fold('💾 Données et copie de sauvegarde', 'data-card')}`;
   $('#order-card').addEventListener('click', async ev => {
     const b = ev.target.closest('button[data-move]');
     if (!b) return;
