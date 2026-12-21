@@ -693,4 +693,20 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
   .acc-form { gap: 8px; }
   .acc-form .field { gap: 4px; }
   .acc-form .field em { font-size: 12px; }
+
+  /* Pointage par capture : lignes et en-tête compacts, bouton collé en bas sans marge vide dessous. */
+  main:has(.stmt-actions) { padding-bottom: 0; }
+  .stmt-head { padding: 12px 14px; margin-bottom: 10px; }
+  .stmt-head h2 { font-size: 16px; margin-bottom: 4px; }
+  .stmt-head .muted { font-size: 13px; margin: 0; }
+  .stmt-head .report { margin-top: 8px; padding: 8px 10px; font-size: 13px; }
+  .stmt-row { gap: 10px; padding: 6px 12px; }
+  .stmt-title { font-size: 15px; }
+  .stmt-main .sub { font-size: 12px; }
+  .stmt-row .amt { font-size: 15px; }
 }
+/* Groupe replié du pointage (« Déjà pointées ») : le titre de section sert de bouton. */
+.stmt-fold > summary { cursor: pointer; list-style: none; }
+.stmt-fold > summary::-webkit-details-marker { display: none; }
+.stmt-fold .fold-ico { display: inline-block; transition: transform .15s; }
+.stmt-fold[open] .fold-ico { transform: rotate(90deg); }

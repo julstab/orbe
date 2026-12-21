@@ -1603,7 +1603,7 @@ function renderStatement(a, rows, bank, shots) {
       <span class="amt ${(r.entry?.amt ?? r.cents) > 0 ? 'pos' : ''}">${signed(r.entry?.amt ?? r.cents)}</span>
     </label>`;
   view.innerHTML = `
-    <section class="card">
+    <section class="card stmt-head">
       <h2>${esc(a.name)}</h2>
       <p class="muted">${plural(rows.length, 'opération lue', 'opérations lues')} sur ${plural(shots, 'capture', 'captures')}.
         Cochez celles à pointer : rien n'est modifié d'autre.</p>
@@ -1611,8 +1611,12 @@ function renderStatement(a, rows, bank, shots) {
     </section>
     ${GROUPS.map(([status, title, selectable]) => {
       const list = rows.map((r, i) => [r, i]).filter(([r]) => r.status === status);
-      return list.length ? `<h2 class="section-title">${title} <small>${list.length}</small></h2>
-        <div class="list">${list.map(([r, i]) => row(r, i, selectable)).join('')}</div>` : '';
+      if (!list.length) return '';
+      const rowsHtml = `<div class="list">${list.map(([r, i]) => row(r, i, selectable)).join('')}</div>`;
+      // Déjà pointées : rien à faire, repliées pour que le reste tienne sur l'écran (demande de JR).
+      return status === 'deja'
+        ? `<details class="stmt-fold"><summary class="section-title">${title} <small>${list.length} <span class="fold-ico">›</span></small></summary>${rowsHtml}</details>`
+        : `<h2 class="section-title">${title} <small>${list.length}</small></h2>${rowsHtml}`;
     }).join('')}
     <div class="actions stmt-actions">
       <button class="btn primary" type="button" id="stmt-ok"></button>
