@@ -663,8 +663,8 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
   .op-form > #cheque-field { order: 7; }
   .op-form > .check { order: 8; }
   .op-form > .actions { order: 9; }
-  .op-form > .check:has(~ .actions:not(:has(#dup))) { grid-column: 1; }
-  .op-form > .actions:not(:has(#dup)) { grid-column: 2; }
+  .op-form:not(:has(#dup)) > .check { grid-column: 1; }
+  .op-form:not(:has(#dup)) > .actions { grid-column: 2; }
   /* Chèque : le numéro à côté du mode, puis Compte et Virement en pleine largeur. */
   .op-form:has(#cheque-field:not([hidden])) > #cheque-field { order: 4; grid-column: 2; }
   .op-form:has(#cheque-field:not([hidden])) > .field:has([name=pair]) { order: 7; grid-column: 1 / -1; }
