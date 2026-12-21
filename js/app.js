@@ -341,7 +341,7 @@ function viewAccount(id) {
         <div class="toolbar">
           <input type="search" id="q" placeholder="Rechercher : libellé, catégorie, montant…" value="${esc(ui.q)}" aria-label="Rechercher">
           <button type="button" class="chip ${ui.unchk ? 'on' : ''}" data-action="toggle-unchk" aria-pressed="${ui.unchk}">${ICONS.open}Non pointées</button>
-          <button type="button" class="chip" data-action="statement">${ICONS.scan}Pointer avec une capture</button>
+          <button type="button" class="chip" data-action="statement" aria-label="Pointer avec une capture">${ICONS.scan}<span class="lbl-long">Pointer avec une capture</span><span class="lbl-short">Pointer</span></button>
           <button type="button" class="chip ${opSel?.acc === id ? 'on' : ''}" data-action="select" aria-pressed="${opSel?.acc === id}">${ICONS.select}Sélectionner</button>
         </div>
         <input type="file" id="stmt" accept="image/*" multiple hidden>

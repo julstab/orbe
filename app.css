@@ -727,3 +727,12 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
   .set-fold > summary h2 { margin-bottom: 8px; }
   .set-fold .fold-ico { display: none; }
 }
+/* Page d'un compte sur téléphone : les trois boutons sur une ligne, puis la recherche en pleine largeur juste au-dessus des opérations. */
+.toolbar .lbl-short { display: none; }
+@media (max-width: 999px) {
+  .acct-cols .toolbar { display: grid; grid-template-columns: auto auto auto; justify-content: space-between; gap: 6px; }
+  .acct-cols .toolbar input[type="search"] { grid-column: 1 / -1; order: 1; width: 100%; }
+  .acct-cols .toolbar .chip { justify-content: center; gap: 5px; padding: 0 7px; font-size: 13px; }
+  .acct-cols .toolbar .lbl-long { display: none; }
+  .acct-cols .toolbar .lbl-short { display: inline; }
+}
