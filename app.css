@@ -653,22 +653,25 @@ a.rank-row:hover .rank-name { text-decoration: underline; }
   :is(.op-form, .rec-form) .field em { display: none; }
   :is(.op-form, .rec-form) .seg span { padding: 7px; }
 
-  /* Opération : Montant | Date, Catégorie, Mode | Compte, Virement, case « pointée » | Enregistrer. */
+  /* Opération : Montant | Date, Catégorie, Mode | Virement, Compte en pleine largeur (nom entier), case « pointée » | Enregistrer. */
   .op-form > .field:has([name=amt]) { order: 1; grid-column: 1; }
   .op-form > .grid2 > .field:has([name=date]) { order: 2; grid-column: 2; }
   .op-form > .cat-field { order: 3; }
   .op-form > .grid2 > .field:has([name=mode]) { order: 4; grid-column: 1; }
-  .op-form > .field:has([name=acc]) { order: 5; grid-column: 2; }
-  .op-form > #cheque-field { order: 6; }
-  .op-form > .field:has([name=pair]) { order: 7; }
+  .op-form > .field:has([name=pair]) { order: 5; grid-column: 2; }
+  .op-form > .field:has([name=acc]) { order: 6; }
+  .op-form > #cheque-field { order: 7; }
   .op-form > .check { order: 8; }
   .op-form > .actions { order: 9; }
   .op-form > .check:has(~ .actions:not(:has(#dup))) { grid-column: 1; }
   .op-form > .actions:not(:has(#dup)) { grid-column: 2; }
-  /* Chèque : le numéro à côté du mode, et Compte | Virement sur la ligne suivante. */
+  /* Chèque : le numéro à côté du mode, puis Compte et Virement en pleine largeur. */
   .op-form:has(#cheque-field:not([hidden])) > #cheque-field { order: 4; grid-column: 2; }
-  .op-form:has(#cheque-field:not([hidden])) > .field:has([name=acc]) { grid-column: 1; }
-  .op-form:has(#cheque-field:not([hidden])) > .field:has([name=pair]) { grid-column: 2; }
+  .op-form:has(#cheque-field:not([hidden])) > .field:has([name=pair]) { order: 7; grid-column: 1 / -1; }
+  .op-form:has(#cheque-field:not([hidden])) { gap: 5px; }
+  .op-form:has(#cheque-field:not([hidden])) .field { gap: 2px; }
+  .op-form:has(#cheque-field:not([hidden])) .field > :is(span, label) { font-size: 12.5px; }
+  .op-form:has(#cheque-field:not([hidden])) :is(input:not([type=checkbox], [type=radio]), select) { min-height: 40px; padding-block: 8px; }
 
   /* Récurrente : Montant | Mode, Catégorie, Compte | Virement, Jour | Fréquence, Début | Fin, puis case, note, boutons. */
   .rec-form > .field:has([name=amt]) { order: 1; grid-column: 1; }
