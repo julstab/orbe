@@ -848,7 +848,8 @@ const MODE_ICONS = {
   'Virement': '↔️',
   'SOLDE INITIAL': '🏁', // pas un mode : l'opération d'ouverture du compte (init)
 };
-const modeIcon = mode => `<span class="op-ico${mode === 'Paypal' ? ' pp' : ''}" aria-hidden="true">${MODE_ICONS[mode] ?? ''}</span>`;
+// Les cartes ajoutées dans les données (« Carte » + un nom) prennent l'icône de la carte.
+const modeIcon = mode => `<span class="op-ico${mode === 'Paypal' ? ' pp' : ''}" aria-hidden="true">${MODE_ICONS[mode] ?? (/^Carte /.test(mode ?? '') ? MODE_ICONS.Carte : '')}</span>`;
 const isCheque = mode => mode === 'Chèque';
 const modeLabel = e => (isCheque(e.mode) && e.ref ? `Chèque n° ${/^\d+$/.test(e.ref) ? Number(e.ref) : e.ref}` : e.mode);
 
