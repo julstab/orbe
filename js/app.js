@@ -1870,9 +1870,9 @@ async function runRecurrences() {
 }
 
 // ---------- Écran : statistiques ----------
-const statsUi = { tab: 'cat', period: {}, acc: '', cat: '' };
-const STATS_TABS = [['cat', '🏷️ Catégories'], ['mois', '📅 Par mois'], ['one', '🔎 Une catégorie'], ['soldes', '📈 Soldes'], ['int', '💰 Intérêts']];
-const DEFAULT_PERIOD = { cat: 'm12', mois: 'm12', one: 'm36', soldes: 'all', int: 'all' };
+const statsUi = { tab: 'cat', period: {}, acc: '', cat: '', mode: '' };
+const STATS_TABS = [['cat', '🏷️ Catégories'], ['mois', '📅 Par mois'], ['one', '🔎 Une catégorie'], ['modes', '💳 Paiements'], ['soldes', '📈 Soldes'], ['int', '💰 Intérêts']];
+const DEFAULT_PERIOD = { cat: 'm12', mois: 'm12', one: 'm36', modes: 'm12', soldes: 'all', int: 'all' };
 const NO_CAT = 'sans'; // « sans catégorie » dans l'adresse
 const shortMonth = new Intl.DateTimeFormat('fr-FR', { month: 'short' });
 const pct = (v, total) => (total ? `${Math.round(v * 100 / total)} %` : '');
@@ -1903,7 +1903,7 @@ function periodOptions(tab) {
   const monthStart = back => store.todayStr(new Date(Y, M - 1 - back, 1));
   const first = firstEntryDate();
   const opts = [];
-  if (tab === 'cat') {
+  if (tab === 'cat' || tab === 'modes') {
     opts.push({ id: 'cur', label: 'Ce mois-ci', from: monthStart(0), to: today, unit: 'month' });
     opts.push({ id: 'prev', label: 'Le mois dernier', from: monthStart(1), to: store.todayStr(new Date(Y, M - 1, 0)), unit: 'month' });
   }
@@ -1937,8 +1937,10 @@ function rankCard(title, rows, total) {
   if (!rows.length) return '';
   const max = Math.max(...rows.map(r => r.mag)) || 1; // lignes pas forcément triées par montant (années)
   return `<section class="card"><h2>${esc(title)}</h2><div class="rank">${rows.map(r => {
-    const tag = r.href ? 'a' : 'div';
-    return `<${tag} class="rank-row"${r.href ? ` href="${r.href}"` : ''}>
+    // r.mode : la ligne choisit ce mode de paiement dans l'onglet des modes.
+    const tag = r.href ? 'a' : r.mode != null ? 'button' : 'div';
+    const attrs = r.href ? ` href="${r.href}"` : r.mode != null ? ` type="button" data-action="stats-mode" data-mode="${esc(r.mode)}"` : '';
+    return `<${tag} class="rank-row"${attrs}>
       <span class="rank-head"><span class="rank-name">${esc(r.name)}</span><span class="rank-val">${esc(r.text)}<small> · ${pct(r.mag, total)}</small></span></span>
       <span class="rank-track"><span class="rank-bar ${r.cls}" style="width:${Math.max(0.5, r.mag * 100 / max).toFixed(2)}%"></span></span>
     </${tag}>`;
@@ -1986,15 +1988,49 @@ function renderStats(tab = statsArgs[0], key = statsArgs[1]) {
       <option value="${a.id}" ${a.id === statsUi.acc ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
     ${tab === 'one' ? `<select id="st-cat" aria-label="Catégorie">${[['D', 'Dépenses'], ['R', 'Recettes']].map(([t, label]) => `
       <optgroup label="${label}">${cats.filter(c => c.type === t).map(c => `
-        <option value="${c.id}" ${c.id === statsUi.cat ? 'selected' : ''}>${esc(catLabel(c.id))}</option>`).join('')}</optgroup>`).join('')}</select>` : ''}`;
+        <option value="${c.id}" ${c.id === statsUi.cat ? 'selected' : ''}>${esc(catLabel(c.id))}</option>`).join('')}</optgroup>`).join('')}</select>` : ''}
+    ${tab === 'modes' ? `<select id="st-mode" aria-label="Mode de paiement"><option value="">Tous les modes</option>${(store.data?.modes ?? store.DEFAULT_MODES).map(m => `
+      <option value="${esc(m)}" ${m === statsUi.mode ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select>` : ''}`;
   $('#st-period').onchange = ev => { statsUi.period[tab] = ev.target.value; renderStats(); };
   $('#st-acc').onchange = ev => { statsUi.acc = ev.target.value; renderStats(); };
   if (tab === 'one') $('#st-cat').onchange = ev => { statsUi.cat = ev.target.value; renderStats(); };
+  if (tab === 'modes') $('#st-mode').onchange = ev => { statsUi.mode = ev.target.value; renderStats(); };
 
   const body = $('#st-body');
   const scope = `${p.label} · ${statsUi.acc ? store.idx.acc.get(statsUi.acc).name : 'tous les comptes'}`;
   if (key != null) return statsDrill(body, key, p, accIds, scope, reps);
-  ({ cat: statsCategories, mois: statsMonths, one: statsOneCat, soldes: statsBalances, int: statsInterests })[tab](body, p, accIds, scope, reps);
+  ({ cat: statsCategories, mois: statsMonths, one: statsOneCat, modes: statsModes, soldes: statsBalances, int: statsInterests })[tab](body, p, accIds, scope, reps);
+}
+
+// Dépenses par mode de paiement : sorties d'argent, hors virements entre vos comptes ; remboursements non déduits.
+const modeTitle = m => {
+  const ico = m === 'Paypal' ? '🅿️' : MODE_ICONS[m] ?? (/^Carte /.test(m) ? MODE_ICONS.Carte : '');
+  return m ? `${ico} ${m}`.trim() : 'Sans mode';
+};
+function statsModes(body, p, accIds, scope, reps) {
+  const ents = stats.pick(accIds, p.from, p.to).filter(e => e.amt < 0 && !e.pair);
+  if (!ents.length) { body.innerHTML = '<p class="empty">Aucune dépense sur cette période.</p>'; return; }
+  const total = sum(ents.map(e => -e.amt));
+  const m = statsUi.mode;
+  if (!m) {
+    const rows = [...stats.sumBy(ents, e => e.mode || '')]
+      .map(([k, v]) => ({ key: k, mag: -v, cls: 'out', name: modeTitle(k), text: money(-v), mode: k }))
+      .sort((a, b) => b.mag - a.mag);
+    body.innerHTML = `
+      ${tiles([['Dépenses', money(total)], ['Modes utilisés', String(rows.length)]])}
+      ${rankCard('Dépenses par mode de paiement', rows, total)}
+      <p class="hint">Virements entre vos comptes exclus, remboursements non déduits. Touchez un mode pour ses dépenses par catégorie.</p>`;
+    return;
+  }
+  const mine = ents.filter(e => (e.mode || '') === m);
+  const spent = sum(mine.map(e => -e.amt));
+  const rows = [...stats.sumBy(mine, e => stats.groupKey(e.cat))]
+    .map(([k, v]) => ({ key: k, mag: -v, cls: 'out', name: catTitle(reps.get(k) ?? ''), text: money(-v) }))
+    .sort((a, b) => b.mag - a.mag);
+  body.innerHTML = `
+    ${tiles([[`Dépenses ${modeTitle(m)}`, money(spent)], ['Part des dépenses', pct(spent, total) || '0 %']])}
+    ${mine.length ? rankCard('Dépenses par catégorie', rows, spent) : '<p class="empty">Aucune dépense avec ce mode sur cette période.</p>'}
+    <p class="hint">Virements entre vos comptes exclus, remboursements non déduits.</p>`;
 }
 
 // Intérêts reçus : recettes de la catégorie « Intérêts » (ou d'une de ses sous-catégories), sur tous les comptes, épargne ou non.
@@ -2489,6 +2525,11 @@ const actions = {
   'stats-tab'(el) {
     statsUi.tab = el.dataset.tab;
     viewStats(null);
+  },
+  'stats-mode'(el) {
+    statsUi.mode = el.dataset.mode;
+    renderStats();
+    scrollTo(0, 0);
   },
   'stats-cat-time'(el) {
     statsUi.tab = 'one';

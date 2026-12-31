@@ -518,8 +518,9 @@ body.picking main { padding-bottom: 80vh; }
 /* minmax(0, 1fr) : la ligne ne s'élargit pas au-delà de l'écran, c'est le nom qui se raccourcit (…). */
 .rank { display: grid; grid-template-columns: minmax(0, 1fr); }
 .rank-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 9px 0; color: inherit; text-decoration: none; border-top: 1px solid var(--border); }
+a.rank-row:hover .rank-name, button.rank-row:hover .rank-name { text-decoration: underline; }
+button.rank-row { width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; text-align: left; cursor: pointer; }
 .rank-row:first-child { border-top: 0; }
-a.rank-row:hover .rank-name { text-decoration: underline; }
 .rank-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rank-val { white-space: nowrap; font-variant-numeric: tabular-nums; }
