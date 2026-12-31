@@ -2027,10 +2027,32 @@ function statsModes(body, p, accIds, scope, reps) {
   const rows = [...stats.sumBy(mine, e => stats.groupKey(e.cat))]
     .map(([k, v]) => ({ key: k, mag: -v, cls: 'out', name: catTitle(reps.get(k) ?? ''), text: money(-v) }))
     .sort((a, b) => b.mag - a.mag);
+  // Mois par mois (par année sur « Depuis le début »).
+  const bks = stats.buckets(p.from, p.to, p.unit);
+  const totals = new Map(bks.map(b => [b.key, 0]));
+  for (const e of mine) {
+    const k = stats.bucketKey(e.date, p.unit);
+    if (totals.has(k)) totals.set(k, totals.get(k) - e.amt);
+  }
+  const values = bks.map(b => totals.get(b.key));
+  const cats = bucketCats(bks);
+  const per = p.unit === 'year' ? 'année' : 'mois';
   body.innerHTML = `
     ${tiles([[`Dépenses ${modeTitle(m)}`, money(spent)], ['Part des dépenses', pct(spent, total) || '0 %']])}
-    ${mine.length ? rankCard('Dépenses par catégorie', rows, spent) : '<p class="empty">Aucune dépense avec ce mode sur cette période.</p>'}
+    ${mine.length ? `<section class="card">
+      <h2>Dépenses par ${per}</h2>
+      <p class="muted">${esc(modeTitle(m))} · ${esc(scope)}</p>
+      <div class="viz" id="viz"></div>
+      ${tableView([per === 'mois' ? 'Mois' : 'Année', 'Dépenses'], cats.map((c, i) => [c.long, money(values[i])]))}
+    </section>
+    ${rankCard('Dépenses par catégorie', rows, spent)}` : '<p class="empty">Aucune dépense avec ce mode sur cette période.</p>'}
     <p class="hint">Virements entre vos comptes exclus, remboursements non déduits.</p>`;
+  if (mine.length) {
+    stats.renderColumns($('#viz'), {
+      cats, fmt: money, label: `${m} : dépenses par ${per}`,
+      series: [{ name: 'Dépenses', cls: 's-out', color: '--viz-out', values }],
+    });
+  }
 }
 
 // Intérêts reçus : recettes de la catégorie « Intérêts » (ou d'une de ses sous-catégories), sur tous les comptes, épargne ou non.
